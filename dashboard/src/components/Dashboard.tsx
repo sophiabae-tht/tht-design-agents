@@ -41,7 +41,7 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
 
   useEffect(() => {
     const first = setTimeout(() => load(true), 0);
-    const id = setInterval(() => load(), 4000);
+    const id = setInterval(() => !document.hidden && load(), 2000);
     const onShow = () => !document.hidden && load(true);
     document.addEventListener("visibilitychange", onShow);
     return () => {

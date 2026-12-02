@@ -205,7 +205,10 @@ function PipelinePane({
       <Progress value={chosen.length ? doneCount / chosen.length : 0} />
       {openRun?.status === "waiting" ? (
         <p className="callout t-tiny">
-          /{openRun.command} paused{openRunStep ? ` after ${openRunStep}` : ""} for your go-ahead. Answer it in its {runApp} {windowWord(runApp)} (opened {new Date(openRun.startedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}) and it carries on. Open in {app} starts a separate, empty session.
+          {openRun.waitingReason && !openRun.waitingReason.startsWith("Pipeline paused")
+            ? `/${openRun.command} is waiting for you: ${openRun.waitingReason.replace(/\.$/, "")}.`
+            : `/${openRun.command} paused${openRunStep ? ` after ${openRunStep}` : ""} for your go-ahead.`}{" "}
+          Answer it in its {runApp} {windowWord(runApp)} (opened {new Date(openRun.startedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}) and it carries on. Open in {app} starts a separate, empty session.
         </p>
       ) : null}
 

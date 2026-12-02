@@ -203,6 +203,9 @@ export async function ingest(e: IncomingEvent): Promise<void> {
 
   // The desktop app runs unnamed helper agents (session titles etc.). Only track named agents.
   const namedAgent = !!e.agentType && e.agentType !== "agent";
+  // Work picking up again after a "Waiting on you" gets its own row, so the feed shows the wait ended.
+  const resumed = str(cur.status) === "waiting" && now >= statusTs;
+  const who = namedAgent ? ` (${e.agentType})` : "";
 
   switch (e.event) {
     case "SessionStart":
@@ -218,12 +221,20 @@ export async function ingest(e: IncomingEvent): Promise<void> {
       } else activity = "New instruction";
       break;
     case "PreToolUse":
+      if (resumed) activity = `Back to work${who}`;
       setStatus("running");
       upd.waitingReason = "";
       if (label) upd.tool = label;
       break;
     case "PostToolUse":
     case "PostToolUseFailure":
+      if (resumed) {
+        const reason = str(cur.waitingReason) ?? "";
+        const asked = reason.replace(/^Approve\s+/, "");
+        activity = reason.startsWith("Approve")
+          ? `Approved: ${asked}${who}${e.event === "PostToolUseFailure" ? " (the call returned an error; it carries on)" : ", back to work"}`
+          : `Back to work${who}`;
+      }
       setStatus("running");
       upd.waitingReason = "";
       break;
