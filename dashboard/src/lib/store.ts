@@ -43,6 +43,8 @@ const K = {
   project: (pid: string) => `p:${pid}`,
   /** Hash: link ID → project ID. */
   linkIndex: "links",
+  /** Sorted set: archived project ID → when it was archived. */
+  archived: "archived",
   queueList: "q",
   queueAll: "qall",
   queueItem: (id: string) => `q:${id}`,
@@ -386,10 +388,11 @@ const isActive = (s: Session) => ACTIVE_STATUSES.includes(s.status) && !s.stale;
 
 export async function getState(selected?: string) {
   const r = redis();
-  const [sessions, queue, ticketIds, order, mode, maxRaw, openInRaw] = await Promise.all([
+  const [sessions, queue, ticketIds, archivedIds, order, mode, maxRaw, openInRaw] = await Promise.all([
     loadSessions(),
     loadQueue(),
     r.zrange<string[]>(K.tickets, 0, 99, { rev: true, withScores: true }),
+    r.zrange<string[]>(K.archived, 0, -1, { withScores: true }),
     r.lrange<string>(K.queueList, 0, -1),
     r.get<string>(K.queueMode),
     r.get<number>(K.maxParallel),
@@ -410,6 +413,12 @@ export async function getState(selected?: string) {
   for (let i = 0; i < ticketIds.length; i += 2) {
     const id = String(ticketIds[i]);
     tickets.set(id, blank(id, Number(ticketIds[i + 1])));
+  }
+  for (let i = 0; i < archivedIds.length; i += 2) {
+    const id = String(archivedIds[i]);
+    const t = tickets.get(id) ?? blank(id, Number(archivedIds[i + 1]));
+    t.archivedAt = Number(archivedIds[i + 1]);
+    tickets.set(id, t);
   }
   const rank: Record<string, number> = { waiting: 6, running: 5, starting: 4, queued: 3, failed: 2, idle: 1, ended: 0, none: -1 };
   for (const s of sessions) {
@@ -567,6 +576,49 @@ export async function lookupProjectSteps(pid: string | undefined, links: string[
   return { project: pr.id, name: pr.name, steps: resolveSteps(pr.steps), all: !pr.steps.length };
 }
 
+/** Archive (archived=true) or restore a project. Archiving keeps everything and cancels its queued steps. */
+export async function setArchived(pid: string, archived: boolean) {
+  if (!(await getProject(pid))) throw new Error("Project not found");
+  const r = redis();
+  if (!archived) {
+    const p = r.pipeline();
+    p.zrem(K.archived, pid);
+    p.zadd(K.tickets, { score: Date.now(), member: pid });
+    await p.exec();
+    return;
+  }
+  const queued = (await loadQueue()).filter((q) => q.ticket === pid && q.status === "queued");
+  for (const q of queued) await cancel(q.id);
+  await r.zadd(K.archived, { score: Date.now(), member: pid });
+}
+
+/**
+ * Delete an archived project for good: the project, its link index entries, its sessions, activity and queue items.
+ * Refuses while one of its sessions is still running or waiting.
+ */
+export async function deleteProject(pid: string) {
+  const r = redis();
+  const pr = await getProject(pid);
+  if (!pr) throw new Error("Project not found");
+  if ((await r.zscore(K.archived, pid)) === null) throw new Error("Archive the project before deleting it");
+  const [sids, queue, recent] = await Promise.all([r.smembers<string[]>(K.ticketSessions(pid)), loadQueue(), loadSessions()]);
+  if (recent.some((s) => s.ticket === pid && isActive(s))) throw new Error("A session in this project is still running. Close it first.");
+  const items = queue.filter((q) => q.ticket === pid);
+  const p = r.pipeline();
+  p.del(K.project(pid), K.ticketSessions(pid), K.ticketEvents(pid));
+  for (const sid of sids.map(String)) p.del(K.session(sid), K.agents(sid));
+  if (sids.length) p.zrem(K.sessions, ...sids.map(String));
+  if (pr.links.length) p.hdel(K.linkIndex, ...pr.links);
+  for (const q of items) {
+    p.lrem(K.queueList, 0, q.id);
+    p.zrem(K.queueAll, q.id);
+    p.del(K.queueItem(q.id));
+  }
+  p.zrem(K.tickets, pid);
+  p.zrem(K.archived, pid);
+  await p.exec();
+}
+
 export async function renameProject(pid: string, name: string) {
   const pr = await getProject(pid);
   if (!pr) throw new Error("Project not found");
@@ -636,14 +688,15 @@ export async function enqueue(ticket: string, command: string, args?: string): P
 }
 
 /**
- * Open a session for a project now: /intake when it has links, a plain session when it doesn't.
+ * Open a session for a project now: /intake when it has links, a plain session when it doesn't
+ * (or always a plain one with plain=true, for the project page's Open button).
  * It goes to the front of the line and starts even in Manual or Paused mode (Sophia just asked for it),
  * but still waits for a free slot.
  */
-export async function startProjectSession(pid: string): Promise<QueueItem> {
+export async function startProjectSession(pid: string, plain = false): Promise<QueueItem> {
   const pr = await getProject(pid);
   if (!pr) throw new Error("Project not found");
-  const command = pr.links.length ? "intake" : OPEN_COMMAND;
+  const command = pr.links.length && !plain ? "intake" : OPEN_COMMAND;
   const item: QueueItem = { id: crypto.randomUUID(), ticket: pid, command, status: "queued", createdAt: Date.now(), released: true, priority: true };
   const p = redis().pipeline();
   p.hset(K.queueItem(item.id), { ...item, args: "", released: 1, priority: 1 });

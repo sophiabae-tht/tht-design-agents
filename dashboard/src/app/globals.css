@@ -150,6 +150,12 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .projectList { flex: 1; display: flex; flex-direction: column; gap: 2px; margin: -4px -4px 0; padding: 4px; }
 .navLabel { display: inline-flex; align-items: center; gap: 10px; min-width: 0; white-space: nowrap; overflow: hidden; }
 .navItem > :not(.navLabel) { flex: none; white-space: nowrap; }
+.archivedGroup { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.archivedGroup > summary { list-style: none; cursor: pointer; }
+.archivedGroup > summary::-webkit-details-marker { display: none; }
+.archivedGroup .caret { transition: transform 0.15s ease; }
+.archivedGroup[open] .caret { transform: rotate(90deg); }
+.headActions { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .navLabel svg { flex: none; }
 .sideEmpty { padding: 0 8px; }
 .sideFoot { padding: 0 4px; }
@@ -182,6 +188,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .btn.icon:hover:not(:disabled) { color: var(--text-strong); }
 .btn.primary { background: var(--text-strong); border-color: var(--text-strong); color: #fff; }
 .btn.primary:hover:not(:disabled) { background: #2b2f63; }
+.btn.danger { color: #b42318; }
+.btn.danger:hover:not(:disabled) { border-color: #b42318; }
 .btn.ghost { background: var(--bg-sunken); border-color: transparent; color: var(--text-strong); }
 .btn.ghost:hover:not(:disabled) { background: #e2e4ee; box-shadow: none; }
 .iconButton {

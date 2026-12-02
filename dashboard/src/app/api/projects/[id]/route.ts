@@ -1,4 +1,4 @@
-import { renameProject, setProjectSteps, setWorkFile } from "@/lib/store";
+import { deleteProject, renameProject, setProjectSteps, setWorkFile } from "@/lib/store";
 
 /** { name } to rename, { workFile } to change the work file ("" resets it to the [SB] file), { steps } to choose what /pipeline runs. */
 export async function PATCH(request: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -8,6 +8,17 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
     if (body.steps !== undefined) await setProjectSteps(id, body.steps);
     else if (typeof body.workFile === "string") await setWorkFile(id, body.workFile);
     else await renameProject(id, String(body.name ?? ""));
+    return Response.json({ ok: true });
+  } catch (e) {
+    return Response.json({ error: (e as Error).message }, { status: 400 });
+  }
+}
+
+/** Delete an archived project for good, with its sessions and activity. */
+export async function DELETE(_request: Request, ctx: { params: Promise<{ id: string }> }) {
+  const { id } = await ctx.params;
+  try {
+    await deleteProject(id);
     return Response.json({ ok: true });
   } catch (e) {
     return Response.json({ error: (e as Error).message }, { status: 400 });

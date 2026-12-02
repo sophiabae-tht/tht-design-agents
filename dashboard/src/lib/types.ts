@@ -72,6 +72,8 @@ export interface TicketSummary {
   active: number;
   waiting: number;
   lastCommand?: string;
+  /** Set when the project is archived: hidden from the main list, kept in full, restorable. */
+  archivedAt?: number;
 }
 
 export interface ActivityEvent {

@@ -1,6 +1,6 @@
 "use client";
 
-import { FolderSimple, Plus, Question, Robot, SignOut, SquaresFour, Tray } from "@phosphor-icons/react";
+import { Archive, CaretRight, FolderSimple, Plus, Question, Robot, SignOut, SquaresFour, Tray } from "@phosphor-icons/react";
 import { NO_TICKET } from "@/lib/types";
 import { AGENTS_VIEW, HELP_VIEW, NEW_PROJECT, STATUS_LABEL, ago, linkSummary, type DashboardState } from "./shared";
 
@@ -14,7 +14,9 @@ export default function Sidebar({
   selected?: string;
   onChoose: (id?: string) => void;
 }) {
-  const projects = (state?.tickets ?? []).filter((t) => t.id !== NO_TICKET);
+  const all = (state?.tickets ?? []).filter((t) => t.id !== NO_TICKET);
+  const projects = all.filter((t) => !t.archivedAt);
+  const archived = all.filter((t) => t.archivedAt).sort((a, b) => (b.archivedAt ?? 0) - (a.archivedAt ?? 0));
   const unfiled = state?.tickets.find((t) => t.id === NO_TICKET);
   const now = state?.now ?? 0;
   const needs = state?.needsYou.length ?? 0;
@@ -77,6 +79,19 @@ export default function Sidebar({
             </button>
           );
         })}
+        {archived.length ? (
+          <details className="archivedGroup" open={archived.some((t) => t.id === selected) || undefined}>
+            <summary className="navItem t-small">
+              <span className="navLabel"><CaretRight size={14} weight="bold" className="caret" aria-hidden="true" />Archived</span>
+              <span className="t-tiny c-weaker">{archived.length}</span>
+            </summary>
+            {archived.map((t) => (
+              <button key={t.id} className={`navItem t-small ${selected === t.id ? "active" : ""}`} onClick={() => onChoose(t.id)} title={t.name}>
+                <span className="navLabel c-weak"><Archive size={18} weight="bold" aria-hidden="true" /><span className="truncate">{t.name}</span></span>
+              </button>
+            ))}
+          </details>
+        ) : null}
         {state && !projects.length ? (
           <p className="t-tiny c-weaker sideEmpty">
             No projects yet. Create one, or run a command with a Linear ticket or Figma link in Claude Code.

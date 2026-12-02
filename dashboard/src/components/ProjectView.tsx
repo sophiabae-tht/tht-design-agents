@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowClockwise, Check, Play, FigmaLogo, PencilRuler, PencilSimple, Plus, Queue as QueueIcon, Ticket, X } from "@phosphor-icons/react";
-import { FULL_COMMAND, PIPELINE, PIPELINE_COMMAND, PIPELINE_RUNS, type ProjectLink, type Session, type TicketSummary } from "@/lib/types";
+import { Archive, ArrowClockwise, ArrowCounterClockwise, Check, Play, TerminalWindow, Trash, FigmaLogo, PencilRuler, PencilSimple, Plus, Queue as QueueIcon, Ticket, X } from "@phosphor-icons/react";
+import { FULL_COMMAND, OPEN_COMMAND, PIPELINE, PIPELINE_COMMAND, PIPELINE_RUNS, type ProjectLink, type Session, type TicketSummary } from "@/lib/types";
 import { QueueList } from "./Queue";
 import SessionCard from "./SessionCard";
 import {
@@ -235,7 +235,7 @@ function PipelinePane({
   );
 }
 
-function ActivityPane({ detail }: { detail?: Detail }) {
+function ActivityPane({ detail, actions }: { detail?: Detail; actions?: React.ReactNode }) {
   return (
     <section className="pane activityPane" aria-labelledby="activityTitle">
       <header className="paneHead">
@@ -243,6 +243,7 @@ function ActivityPane({ detail }: { detail?: Detail }) {
           <h2 id="activityTitle" className="t-h4">Activity</h2>
           <p className="t-tiny c-weaker"><span className="dot running" aria-hidden="true" /> Live</p>
         </div>
+        {actions}
       </header>
       <div className="scroll paneScroll">
         <ActivityList events={detail?.events ?? []} />
@@ -260,10 +261,14 @@ export function ProjectView({
   setAdaptArgs,
   onQueue,
   onRename,
+  onArchive,
+  onDelete,
   onChangeWorkFile,
   onAddLinks,
   onRemoveLink,
   onSetSteps,
+  openIn,
+  onOpenSession,
 }: {
   project?: TicketSummary;
   detail?: Detail;
@@ -271,7 +276,11 @@ export function ProjectView({
   adaptArgs: string;
   setAdaptArgs: (v: string) => void;
   onQueue: (command: string, args?: string) => void;
+  openIn: string;
+  onOpenSession: (pid: string) => void;
   onRename: (pid: string) => void;
+  onArchive: (pid: string, archived: boolean) => void;
+  onDelete: (pid: string) => void;
   onChangeWorkFile: (pid: string) => void;
   onAddLinks: (pid: string, links: string) => Promise<boolean>;
   onRemoveLink: (pid: string, link: ProjectLink) => void;
@@ -285,6 +294,7 @@ export function ProjectView({
       </div>
     );
   }
+  const opening = (detail?.queue ?? []).some((q) => q.command === OPEN_COMMAND && (q.status === "queued" || (q.status === "launched" && !q.sessionId)));
   return (
     <div className="view">
       <PageHeader
@@ -292,11 +302,30 @@ export function ProjectView({
         title={project.name}
         meta={
           <span className="metaLine">
+            {project.archivedAt ? <span className="tag t-tiny">Archived</span> : null}
             <Pill status={project.status === "none" ? "none" : project.status} />
             <span>{linkSummary(project.links)}</span>
           </span>
         }
-        actions={<button className="btn sm" onClick={() => onRename(project.id)}><PencilSimple size={14} weight="bold" />Rename</button>}
+        actions={
+          <span className="headActions">
+            <button className="btn sm" onClick={() => onRename(project.id)}><PencilSimple size={14} weight="bold" />Rename</button>
+            {project.archivedAt ? (
+              <>
+                <button className="btn sm" onClick={() => onArchive(project.id, false)} title="Back to the project list">
+                  <ArrowCounterClockwise size={14} weight="bold" />Restore
+                </button>
+                <button className="btn sm danger" onClick={() => onDelete(project.id)} title="Deletes the project, its sessions and activity for good">
+                  <Trash size={14} weight="bold" />Delete
+                </button>
+              </>
+            ) : (
+              <button className="btn sm" onClick={() => onArchive(project.id, true)} title="Hides it from the project list and cancels its queued steps. Everything is kept; restore it any time.">
+                <Archive size={14} weight="bold" />Archive
+              </button>
+            )}
+          </span>
+        }
       />
       <ProjectCard
         project={project}
@@ -308,7 +337,20 @@ export function ProjectView({
       />
       <div className="panes two wideLeft">
         <PipelinePane project={project} detail={detail} now={now} adaptArgs={adaptArgs} setAdaptArgs={setAdaptArgs} onQueue={onQueue} onSetSteps={(steps) => onSetSteps(project.id, steps)} />
-        <ActivityPane detail={detail} />
+        <ActivityPane
+          detail={detail}
+          actions={
+            <button
+              className="btn sm"
+              disabled={opening}
+              onClick={() => onOpenSession(project.id)}
+              title={`Opens a new Claude Code session for ${project.name} in ${openIn}. It files under this project, and opens even when the queue is paused.`}
+            >
+              <TerminalWindow size={14} weight="bold" />
+              {opening ? "Opening…" : `Open in ${openIn}`}
+            </button>
+          }
+        />
       </div>
     </div>
   );

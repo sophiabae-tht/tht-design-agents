@@ -105,6 +105,7 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
     const data = await send("POST", "/api/queue/release", { count });
     if (data) setToast({ text: data.released ? `Starting ${data.released} step${data.released > 1 ? "s" : ""}` : "Nothing to start" });
   };
+  const openInLabel = state?.openIn === "terminal" ? "Terminal" : "cmux";
   const createProject = async (name: string, links: string, workFile: string, open: boolean) => {
     const data = await send("POST", "/api/projects", { name, links, workFile, open });
     if (!data) return false;
@@ -145,8 +146,24 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
     const data = await send("POST", `/api/sessions/${encodeURIComponent(sessionId)}/move`, body);
     if (data) setToast({ text: `Moved to ${body.newName?.trim() ?? nameOf(data.project)}` });
   };
+  const openSession = async (pid: string) => {
+    const data = await send("POST", `/api/projects/${pid}/open`);
+    if (data) setToast({ text: `Opening a session in ${openInLabel}${(state?.queueRunningCount ?? 0) >= (state?.maxParallel ?? 3) ? " when a slot frees up" : ""}` });
+  };
   const setSteps = async (pid: string, steps: string[]) => {
     if (await send("PATCH", `/api/projects/${pid}`, { steps })) setToast({ text: `/pipeline runs ${steps.length} step${steps.length === 1 ? "" : "s"} for this project` });
+  };
+  const archive = async (pid: string, archived: boolean) => {
+    if (await send("POST", `/api/projects/${pid}/archive`, { archived }))
+      setToast({ text: archived ? `${nameOf(pid)} archived. Find it under Archived in the sidebar.` : `${nameOf(pid)} restored` });
+  };
+  const deleteProject = async (pid: string) => {
+    const name = nameOf(pid);
+    if (!window.confirm(`Delete "${name}" for good? Its sessions and activity are deleted too. This can't be undone.`)) return;
+    if (await send("DELETE", `/api/projects/${pid}`)) {
+      setToast({ text: `${name} deleted` });
+      choose(undefined);
+    }
   };
   const rename = async (pid: string) => {
     const name = window.prompt("Project name", nameOf(pid));
@@ -163,7 +180,7 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
   else if (selected === HELP_VIEW) view = <HelpView />;
   else if (selected === NEW_PROJECT) view = <NewProject onCreate={createProject} onCancel={() => choose(undefined)} />;
   else if (selected === NO_TICKET)
-    view = <UnfiledView detail={detail} now={state.now} projects={state.tickets.filter((t) => t.id !== NO_TICKET)} onMove={moveSession} />;
+    view = <UnfiledView detail={detail} now={state.now} projects={state.tickets.filter((t) => t.id !== NO_TICKET && !t.archivedAt)} onMove={moveSession} />;
   else if (selected)
     view = (
       <ProjectView
@@ -174,10 +191,14 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
         setAdaptArgs={setAdaptArgs}
         onQueue={queue}
         onRename={rename}
+        onArchive={archive}
+        onDelete={deleteProject}
         onChangeWorkFile={changeWorkFile}
         onAddLinks={addLinks}
         onRemoveLink={removeLink}
         onSetSteps={setSteps}
+        openIn={openInLabel}
+        onOpenSession={openSession}
       />
     );
   else view = <Overview state={state} onOpen={choose} onSetMode={setMode} onStartNext={startNext} onSetOpenIn={setOpenIn} />;
