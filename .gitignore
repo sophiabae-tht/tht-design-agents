@@ -1,0 +1,5 @@
+.DS_Store
+generative/out/
+.claude/settings.local.json
+references/inbox/*
+!references/inbox/.gitkeep
