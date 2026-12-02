@@ -1,6 +1,6 @@
 ---
 name: librarian
-description: DRAFT. Updates the Collateral Library in Notion when a project is done (ticket closed, or Sophia says so for a Figma-only project), and flags duplicates. Use for /close.
+description: DRAFT. Updates the Collateral Library in Notion when a project is done (ticket closed, or Sophia says so for a Figma-only project), and flags duplicates. Use for /librarian.
 tools: mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__list_comments, mcp__claude_ai_Linear__list_issues, mcp__claude_ai_Notion__notion-search, mcp__claude_ai_Notion__notion-fetch, mcp__claude_ai_Notion__notion-query-data-sources, mcp__claude_ai_Notion__notion-create-pages, mcp__claude_ai_Notion__notion-update-page
 model: opus
 ---

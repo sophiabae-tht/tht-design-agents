@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { NO_TICKET, type OpenIn, type ProjectLink, type QueueMode } from "@/lib/types";
 import AgentsView from "./AgentsView";
+import ArchiveView from "./ArchiveView";
 import HelpView from "./HelpView";
 import NewProject from "./NewProject";
 import Overview from "./Overview";
 import { NEW_FROM_SESSION, ProjectView, UnfiledView } from "./ProjectView";
-import { AGENTS_VIEW, HELP_VIEW, MODE_TEXT, NEW_PROJECT, NamesContext, QueueContext, type DashboardState } from "./shared";
+import { AGENTS_VIEW, ARCHIVE_VIEW, HELP_VIEW, MODE_TEXT, NEW_PROJECT, NamesContext, QueueContext, type DashboardState } from "./shared";
 import Sidebar from "./Sidebar";
 
 /** App shell: owns state, polling and actions; views below only render. */
@@ -18,7 +19,7 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
   const [toast, setToast] = useState<{ text: string; err?: boolean } | null>(null);
   const [loadError, setLoadError] = useState(false);
 
-  const detailId = selected && selected !== NEW_PROJECT && selected !== AGENTS_VIEW && selected !== HELP_VIEW ? selected : undefined;
+  const detailId = selected && selected !== NEW_PROJECT && selected !== AGENTS_VIEW && selected !== HELP_VIEW && selected !== ARCHIVE_VIEW ? selected : undefined;
 
   const load = useCallback(async (force = false) => {
     if (!force && typeof document !== "undefined" && document.hidden) return; // don't poll a background tab
@@ -56,7 +57,7 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
   const choose = (id?: string) => {
     setSelected(id);
     const url = new URL(window.location.href);
-    if (id && id !== NEW_PROJECT && id !== AGENTS_VIEW && id !== HELP_VIEW) url.searchParams.set("t", id);
+    if (id && id !== NEW_PROJECT && id !== AGENTS_VIEW && id !== HELP_VIEW && id !== ARCHIVE_VIEW) url.searchParams.set("t", id);
     else url.searchParams.delete("t");
     window.history.replaceState(null, "", url);
   };
@@ -81,9 +82,9 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
   // ---------- actions ----------
   const queue = async (command: string, extra?: string) => {
     if (!detailId) return;
-    const args = command === "adapt" ? adaptArgs.trim() || undefined : extra;
+    const args = command === "adapter" ? adaptArgs.trim() || undefined : extra;
     if (await send("POST", "/api/queue", { ticket: detailId, command, args }))
-      setToast({ text: `Queued /${command}${args ? ` ${args}` : ""} for ${nameOf(detailId)}` });
+      setToast({ text: `Queued /${command}${args ? ` ${args}` : ""} for ${nameOf(detailId)}. Keep ${openInLabel} open while it runs.` });
   };
   const cancelItem = async (id: string) => {
     if (await send("DELETE", `/api/queue/${id}`)) setToast({ text: "Removed from the queue" });
@@ -148,14 +149,18 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
   };
   const openSession = async (pid: string) => {
     const data = await send("POST", `/api/projects/${pid}/open`);
-    if (data) setToast({ text: `Opening a session in ${openInLabel}${(state?.queueRunningCount ?? 0) >= (state?.maxParallel ?? 3) ? " when a slot frees up" : ""}. ${openInLabel} comes to the front when it's ready.` });
+    if (data) setToast({ text: `Opening a session in ${openInLabel}${(state?.queueRunningCount ?? 0) >= (state?.maxParallel ?? 3) ? " when a slot frees up" : ""}. ${openInLabel} comes to the front when it's ready. Keep it open while the agents work.` });
+  };
+  const setRunMode = async (pid: string, runMode: "auto" | "acceptEdits") => {
+    if (await send("PATCH", `/api/projects/${pid}`, { runMode }))
+      setToast({ text: runMode === "auto" ? `${nameOf(pid)} runs on Auto from its next run` : `${nameOf(pid)} runs step by step from its next run` });
   };
   const setSteps = async (pid: string, steps: string[]) => {
     if (await send("PATCH", `/api/projects/${pid}`, { steps })) setToast({ text: `/pipeline runs ${steps.length} step${steps.length === 1 ? "" : "s"} for this project` });
   };
   const archive = async (pid: string, archived: boolean) => {
     if (await send("POST", `/api/projects/${pid}/archive`, { archived }))
-      setToast({ text: archived ? `${nameOf(pid)} archived. Find it under Archived in the sidebar.` : `${nameOf(pid)} restored` });
+      setToast({ text: archived ? `${nameOf(pid)} archived. Find it under Archive in the sidebar.` : `${nameOf(pid)} restored` });
   };
   const deleteProject = async (pid: string) => {
     const name = nameOf(pid);
@@ -178,6 +183,8 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
   if (!state) view = <div className="view"><p className="loading t-tiny c-weaker">Loading…</p></div>;
   else if (selected === AGENTS_VIEW) view = <AgentsView state={state} onOpen={choose} />;
   else if (selected === HELP_VIEW) view = <HelpView />;
+  else if (selected === ARCHIVE_VIEW)
+    view = <ArchiveView tickets={state.tickets} now={state.now} onOpen={choose} onRestore={(id) => archive(id, false)} onDelete={deleteProject} />;
   else if (selected === NEW_PROJECT) view = <NewProject onCreate={createProject} onCancel={() => choose(undefined)} />;
   else if (selected === NO_TICKET)
     view = <UnfiledView detail={detail} now={state.now} projects={state.tickets.filter((t) => t.id !== NO_TICKET && !t.archivedAt)} onMove={moveSession} />;
@@ -197,6 +204,7 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
         onAddLinks={addLinks}
         onRemoveLink={removeLink}
         onSetSteps={setSteps}
+        onSetRunMode={setRunMode}
         openIn={openInLabel}
         onOpenSession={openSession}
       />
@@ -216,7 +224,7 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
       >
         <div className="canvas">
           <div className="app">
-            <Sidebar state={state} selected={selected} onChoose={choose} />
+            <Sidebar state={state} selected={selected} onChoose={choose} onRename={rename} onArchive={(id) => archive(id, true)} />
             <main className="main">
               {loadError ? <p className="banner t-tiny">Can&apos;t reach the dashboard. Retrying…</p> : null}
               {view}

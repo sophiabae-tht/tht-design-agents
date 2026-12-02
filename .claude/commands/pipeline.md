@@ -5,17 +5,24 @@ argument-hint: [Linear tickets and/or Figma links] [from <step>] [to <step>] [ad
 
 Run this project's pipeline in order, in this session, using the same agents the single-step commands use: $ARGUMENTS
 
-## Which steps
+## Which steps and which mode
 
-Sophia chooses which steps each project uses on its dashboard page. Before anything else, look them up:
+Sophia chooses which steps each project uses, and its run mode, on its dashboard page. Before anything else, look them up:
 
 ```
 node scripts/project-steps.mjs <the links from the arguments>
 ```
 
-It prints one line of JSON: `{"project", "name", "steps": [...], "all"}`. Run only the steps in `steps`, in the order below, and say at the start which steps are left out for this project. If it prints `{"error": ...}`, tell Sophia what it says and ask whether to run every step or which ones. Don't guess.
+It prints one line of JSON: `{"project", "name", "steps": [...], "all", "runMode"}`. Run only the steps in `steps`, in the order below, and say at the start which steps are left out for this project and which run mode applies. If it prints `{"error": ...}`, tell Sophia what it says and ask whether to run every step or which ones, and in which mode. Don't guess.
 
-`/full` follows these same instructions but runs every step, whatever is chosen. Skip the lookup when the run is `/full`.
+`/full` follows these same instructions but runs every step, whatever is chosen. It still uses the lookup for the run mode.
+
+## Run mode
+
+- **acceptEdits** (the default, and what to use if the lookup gives no `runMode`): step by step. After each step, stop: summarize what the step did and what it found in a few lines, name the next step and its agent, and wait for Sophia's go-ahead in this session before starting it.
+- **auto**: the run carries on from one step to the next by itself. Print the one-line step header and a one-line result for each step and keep going.
+
+In both modes the run still stops at every stop listed under "Where the run stops for Sophia", and every approval inside a step is still asked for: any Figma write (always, and before any edit to the official Marketing Collateral file), Linear comments, Slack messages, Notion writes, and anything that leaves Thrive. Auto never means approving those on Sophia's behalf.
 
 ## Steps
 
@@ -23,15 +30,15 @@ It prints one line of JSON: `{"project", "name", "steps": [...], "all"}`. Run on
 |---|---|---|
 | 1 | intake | intake agent: brief and missing info |
 | 2 | build | redesigner: new version in the project's work file (work-file= in the arguments, or the [SB] file) |
-| 3 | review | compliance-reviewer on that version |
+| 3 | compliance | compliance-reviewer on that version |
 | 4 | feedback | feedback agent: one change list from Figma, Linear and Slack |
 | 5 | revise | redesigner applies only the items Sophia approved, as the next version, then compliance-reviewer |
-| 6 | adapt | adapter: sibling formats, then compliance-reviewer on each |
-| 7 | export | exporter: production check and files in `exports/` |
-| 8 | preflight | marketer: Go or No-go with a fix list |
-| 9 | close | librarian: Collateral Library update and hand-off ping draft |
+| 6 | adapter | adapter: sibling formats, then compliance-reviewer on each |
+| 7 | exporter | exporter: production check and files in `exports/` |
+| 8 | marketer | marketer: Go or No-go with a fix list |
+| 9 | librarian | librarian: Collateral Library update and hand-off ping draft |
 
-Arguments in plain words: `from <step>` starts there (default: the first step), `to <step>` stops after that step (default: the last). Both apply within the steps being run. Any other plain words are the formats for adapt, e.g. `postcard social`. The links and `work-file=` go to every step.
+Arguments in plain words: `from <step>` starts there (default: the first step), `to <step>` stops after that step (default: the last). Steps go by the names in the table; the old names (review, adapt, export, preflight, close) still mean the same steps. Both apply within the steps being run. Any other plain words are the formats for adapt, e.g. `postcard social`. The links and `work-file=` go to every step.
 
 ## How to run it
 
@@ -47,10 +54,10 @@ Stop only where Sophia has something to decide. When a step leaves nothing for h
 1. **After intake.** Stop only if something that matters is missing or unclear: client, audience, required language, due date, or which frame to work on. Ask for it; don't build on guesses. If nothing is missing, print the brief in a few lines (job, audience, client rules that apply) and go on to the next step.
 2. **After review.** Stop only if compliance fails or flags something for Sophia to decide. Show the build and compliance reports, recommend fixing it as a revision (a new version, never an overwrite) and ask whether to go on. If it passes clean, print a one-line result and go on.
 3. **Feedback.** Feedback needs reviewers to have seen the new version. If there's no feedback on it yet, end the run here: say the project is waiting on reviewers and give the command to resume, e.g. `/pipeline DES-123 from feedback`. If there is feedback, show the change list and wait for Sophia to mark each item apply, skip or ask.
-4. **Revise.** Apply only the items she marked apply. If none, say so and skip to adapt.
+4. **Revise.** Apply only the items she marked apply. If none, say so and skip to the adapter step.
 5. **Adapt.** Use the formats in the arguments. With none, show the adapter's recommendation and ask which, if any, to build. Skip if she wants none.
 6. **Preflight.** On No-go, end the run with the fix list and the resume command (usually `from revise`). On Go, ask Sophia to send, print or publish it herself. Nothing is sent by the run.
-7. **Close.** Run only after Sophia confirms the piece went out. Otherwise end the run with `from close` as the resume command.
+7. **Close.** Run only after Sophia confirms the piece went out. Otherwise end the run with `from librarian` as the resume command.
 
 ## End of the run
 

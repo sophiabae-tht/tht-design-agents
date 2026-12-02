@@ -1,6 +1,6 @@
 ---
 name: compliance-reviewer
-description: DRAFT. Checks a collateral frame in Figma against the client's rules in Notion, the Design Library, and collateral-standards. Use after a build and before hand-off, and for /review.
+description: DRAFT. Checks a collateral frame in Figma against the client's rules in Notion, the Design Library, and collateral-standards. Use after a build and before hand-off, and for /compliance.
 tools: mcp__claude_ai_Figma__create_session, mcp__claude_ai_Figma__get_screenshot, mcp__claude_ai_Figma__get_metadata, mcp__claude_ai_Figma__get_design_context, mcp__claude_ai_Figma__get_variable_defs, mcp__claude_ai_Notion__notion-search, mcp__claude_ai_Notion__notion-fetch, mcp__claude_ai_Notion__notion-query-data-sources, mcp__claude_ai_Linear__get_issue
 model: opus
 skills: collateral-standards

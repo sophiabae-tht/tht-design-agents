@@ -5,13 +5,13 @@ import { PageHeader, Panel } from "./shared";
 const PIPELINE: { cmd: string; does: string; waits: string }[] = [
   { cmd: "/intake", does: "Turns the ticket, Figma frames and Slack threads into a brief and lists what's missing.", waits: "Posting the brief to Linear." },
   { cmd: "/build", does: "Redesigner builds a new version in the work file, then compliance-reviewer checks it.", waits: "Every Figma write. It names the file and frame first." },
-  { cmd: "/review", does: "Compliance check only. Changes nothing.", waits: "Nothing." },
+  { cmd: "/compliance", does: "Compliance check only. Changes nothing.", waits: "Nothing." },
   { cmd: "/feedback", does: "One change list from Figma, Linear and Slack comments, with draft replies.", waits: "You mark each item apply, skip or ask." },
   { cmd: "/revise", does: "Applies only the approved items as the next version, then checks it.", waits: "Every Figma write." },
-  { cmd: "/adapt", does: "Sibling formats from an approved piece. Add formats after it, e.g. postcard, social.", waits: "Choosing formats, then every Figma write." },
-  { cmd: "/export", does: "Exporter checks size, bleed, resolution, color and build method, then exports the final files to exports/ with a manifest.", waits: "Adding export presets in Figma. Converting to CMYK is yours or the printer's." },
-  { cmd: "/preflight", does: "Marketer's release check: Go or No-go with a numbered fix list.", waits: "Sending, printing or publishing. It never does them." },
-  { cmd: "/close", does: "Updates the Collateral Library in Notion and drafts the hand-off ping.", waits: "The Notion write and the ping." },
+  { cmd: "/adapter", does: "Sibling formats from an approved piece. Add formats after it, e.g. postcard, social.", waits: "Choosing formats, then every Figma write." },
+  { cmd: "/exporter", does: "Exporter checks size, bleed, resolution, color and build method, then exports the final files to exports/ with a manifest.", waits: "Adding export presets in Figma. Converting to CMYK is yours or the printer's." },
+  { cmd: "/marketer", does: "Marketer's release check: Go or No-go with a numbered fix list.", waits: "Sending, printing or publishing. It never does them." },
+  { cmd: "/librarian", does: "Updates the Collateral Library in Notion and drafts the hand-off ping.", waits: "The Notion write and the ping." },
 ];
 
 /** Static guide: how projects, the pipeline, the queue and approvals work. */
@@ -70,7 +70,7 @@ export default function HelpView() {
           <ul className="helpSteps t-tiny c-weak">
             <li>Any edit to the official Marketing Collateral file.</li>
             <li>Linear comments, Slack messages, Figma comment replies and Notion writes. They&apos;re drafted in chat first.</li>
-            <li>Anything leaving Thrive needs a Go from /preflight and your yes.</li>
+            <li>Anything leaving Thrive needs a Go from /marketer and your yes.</li>
             <li>Revisions are new versions. The last round is never overwritten.</li>
           </ul>
         </Panel>

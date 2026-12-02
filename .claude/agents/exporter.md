@@ -1,6 +1,6 @@
 ---
 name: exporter
-description: DRAFT. Renders and packages the final files for print and digital. Checks that each piece is built at the right size, in the right place and the right way for its channel, that every asset renders at full quality, and that print files have bleed, resolution and print-safe color. Exports the files to exports/ and writes a delivery manifest. Never sends, uploads, prints or publishes. Use for /export, before /preflight.
+description: DRAFT. Renders and packages the final files for print and digital. Checks that each piece is built at the right size, in the right place and the right way for its channel, that every asset renders at full quality, and that print files have bleed, resolution and print-safe color. Exports the files to exports/ and writes a delivery manifest. Never sends, uploads, prints or publishes. Use for /exporter, before /marketer.
 tools: mcp__claude_ai_Figma__create_session, mcp__claude_ai_Figma__get_metadata, mcp__claude_ai_Figma__get_screenshot, mcp__claude_ai_Figma__get_design_context, mcp__claude_ai_Figma__get_variable_defs, mcp__claude_ai_Figma__download_assets, mcp__claude_ai_Figma__get_figma_skill, mcp__claude_ai_Figma__use_figma, mcp__claude_ai_Notion__notion-search, mcp__claude_ai_Notion__notion-fetch, mcp__claude_ai_Notion__notion-query-data-sources, mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__list_comments, Read, Write, Bash
 model: opus
 skills: collateral-standards
@@ -62,6 +62,6 @@ Mark each **Pass**, **Fix** (the exact layer or element and the change) or **Can
 4. **Fixes:** a numbered list Sophia can hand to the redesigner as-is.
 5. **Files:** a manifest table with file name, path, size or dimensions, page count, format, color space, and who it's for.
 6. **Hand-off steps Figma can't do:** for example, convert to CMYK PDF/X-1a with the printer's profile, or order a printed proof for periwinkle and mint.
-7. **Next:** run `/preflight` for the marketer's Go or No-go.
+7. **Next:** run `/marketer` for the marketer's Go or No-go.
 
-Exports stay local in `exports/` (git-ignored). Sending them anywhere is Sophia's call, after a Go from `/preflight`.
+Exports stay local in `exports/` (git-ignored). Sending them anywhere is Sophia's call, after a Go from `/marketer`.

@@ -54,9 +54,19 @@ export interface QueueItem {
   openIn?: OpenIn;
   /** Filled in when claimed: the project's work file as a canonical Figma link. */
   workFile?: string;
+  /** Filled in when claimed: the project's run mode, so the runner starts Claude Code in that mode. */
+  runMode?: RunMode;
   launchedAt?: number;
   sessionId?: string;
 }
+
+/**
+ * How a project's runs go. acceptEdits: one agent and one step at a time, stopping for Sophia between steps and
+ * asking before tool calls as usual. auto: the run carries on by itself from step to step. In both modes the
+ * hard approvals in CLAUDE.md (Linear comments, Slack, the official file, anything sent out) still stop and ask.
+ */
+export type RunMode = "acceptEdits" | "auto";
+export const DEFAULT_RUN_MODE: RunMode = "acceptEdits";
 
 export interface TicketSummary {
   /** Steps /pipeline runs for this project, in pipeline order (every step unless Sophia narrowed it). */
@@ -74,6 +84,8 @@ export interface TicketSummary {
   lastCommand?: string;
   /** Set when the project is archived: hidden from the main list, kept in full, restorable. */
   archivedAt?: number;
+  /** Accept edits (step by step, the default) or Auto. */
+  runMode?: RunMode;
 }
 
 export interface ActivityEvent {
@@ -106,6 +118,22 @@ export interface IncomingEvent {
   queueId?: string;
 }
 
+/**
+ * Commands were renamed to their agent's name on 2026-12-02 (single-command agents only; the redesigner keeps
+ * /build and /revise, and the graphic and brand designers keep /graphic and /brand). Old names still in Redis (sessions, queued steps, project steps) or typed out of habit
+ * map to the new ones here.
+ */
+export const LEGACY_COMMANDS: Record<string, string> = {
+  review: "compliance",
+  adapt: "adapter",
+  export: "exporter",
+  preflight: "marketer",
+  close: "librarian",
+  audit: "auditor",
+  read: "reader",
+};
+export const canonicalCommand = (c: string) => LEGACY_COMMANDS[c] ?? c;
+
 export const NO_TICKET = "NO-TICKET";
 
 /** Commands the dashboard may queue. Each takes a ticket ID. */
@@ -113,13 +141,13 @@ export const NO_TICKET = "NO-TICKET";
 export const PIPELINE = [
   { command: "intake", label: "Intake", agent: "intake", edits: false },
   { command: "build", label: "Build", agent: "redesigner", edits: true },
-  { command: "review", label: "Review", agent: "compliance-reviewer", edits: false },
+  { command: "compliance", label: "Review", agent: "compliance-reviewer", edits: false },
   { command: "feedback", label: "Feedback", agent: "feedback", edits: false },
   { command: "revise", label: "Revise", agent: "redesigner", edits: true },
-  { command: "adapt", label: "Adapt", agent: "adapter", edits: true },
-  { command: "export", label: "Export", agent: "exporter", edits: true },
-  { command: "preflight", label: "Preflight", agent: "marketer", edits: false },
-  { command: "close", label: "Close", agent: "librarian", edits: false },
+  { command: "adapter", label: "Adapt", agent: "adapter", edits: true },
+  { command: "exporter", label: "Export", agent: "exporter", edits: true },
+  { command: "marketer", label: "Preflight", agent: "marketer", edits: false },
+  { command: "librarian", label: "Close", agent: "librarian", edits: false },
 ] as const;
 
 /** One command that runs a project's chosen steps in a single session, stopping at each decision. */
@@ -141,6 +169,6 @@ export const OPEN_COMMAND = "open";
 export { isProjectId } from "./projects";
 import type { ProjectLink } from "./projects";
 export type { ProjectLink };
-export const ARGS_RE = /^[a-z][a-z ,-]{0,60}$/; // e.g. "postcard social" for /adapt
+export const ARGS_RE = /^[a-z][a-z ,-]{0,60}$/; // e.g. "postcard social" for /adapter
 export const ACTIVE_STATUSES: SessionStatus[] = ["starting", "running", "waiting"];
 export const STALE_MS = 30 * 60 * 1000;

@@ -39,12 +39,12 @@ import { PIPELINE, PIPELINE_RUNS } from "@/lib/types";
 // Which pipeline step each agent stands for inside a /pipeline or /full run. The redesigner is build the first time, revise after.
 const AGENT_STEP: Record<string, string> = {
   intake: "intake",
-  "compliance-reviewer": "review",
+  "compliance-reviewer": "compliance",
   feedback: "feedback",
-  adapter: "adapt",
-  exporter: "export",
-  marketer: "preflight",
-  librarian: "close",
+  adapter: "adapter",
+  exporter: "exporter",
+  marketer: "marketer",
+  librarian: "librarian",
 };
 
 interface StepEvent {
@@ -117,6 +117,7 @@ export interface DashboardState {
 export const NEW_PROJECT = "__new";
 export const AGENTS_VIEW = "__agents";
 export const HELP_VIEW = "__help";
+export const ARCHIVE_VIEW = "__archive";
 
 // ---------- the agent team ----------
 
@@ -149,7 +150,7 @@ export const AGENT_TEAM: AgentInfo[] = [
   },
   {
     type: "compliance-reviewer", name: "Compliance", role: "Checks client rules", tone: "agViolet", icon: ShieldCheck,
-    does: "Checks a frame against client rules, accessibility and print specs. Never edits.", commands: ["/review", "/build"],
+    does: "Checks a frame against client rules, accessibility and print specs. Never edits.", commands: ["/compliance", "/build"],
   },
   {
     type: "feedback", name: "Feedback", role: "Gathers comments into one list", tone: "agCyan", icon: ChatCircleDots,
@@ -157,27 +158,27 @@ export const AGENT_TEAM: AgentInfo[] = [
   },
   {
     type: "adapter", name: "Adapter", role: "Makes sibling formats", tone: "agTurquoise", icon: Swap,
-    does: "Turns an approved piece into other formats, like flyer to postcard or social.", commands: ["/adapt"],
+    does: "Turns an approved piece into other formats, like flyer to postcard or social.", commands: ["/adapter"],
   },
   {
     type: "exporter", name: "Exporter", role: "Gets files ready for print and digital", tone: "agPlum", icon: Export,
-    does: "Checks size, bleed, resolution, color and build, then exports the final files with a manifest.", commands: ["/export"],
+    does: "Checks size, bleed, resolution, color and build, then exports the final files with a manifest.", commands: ["/exporter"],
   },
   {
     type: "marketer", name: "Marketer", role: "Final check before release", tone: "agMauve", icon: Megaphone,
-    does: "Checks sign-offs, specs, links and copy, then says Go or No-go. Never sends or publishes.", commands: ["/preflight"],
+    does: "Checks sign-offs, specs, links and copy, then says Go or No-go. Never sends or publishes.", commands: ["/marketer"],
   },
   {
     type: "librarian", name: "Librarian", role: "Keeps the Collateral Library", tone: "agNavy", icon: Books,
-    does: "Updates the Collateral Library in Notion when a project is done and flags duplicates.", commands: ["/close"],
+    does: "Updates the Collateral Library in Notion when a project is done and flags duplicates.", commands: ["/librarian"],
   },
   {
     type: "auditor", name: "Auditor", role: "Inventories Figma pages", tone: "agGray", icon: ListMagnifyingGlass,
-    does: "Lists every piece on a Marketing Collateral page and ranks what's outdated.", commands: ["/audit"],
+    does: "Lists every piece on a Marketing Collateral page and ranks what's outdated.", commands: ["/auditor"],
   },
   {
     type: "reader", name: "Reader", role: "Studies references", tone: "agDusty", icon: BookOpenText,
-    does: "Studies references and writes down what works and how to use it at Thrive.", commands: ["/read"],
+    does: "Studies references and writes down what works and how to use it at Thrive.", commands: ["/reader"],
   },
   {
     type: "graphic-designer", name: "Graphic designer", role: "Explores visual directions", tone: "agTide", icon: Palette,

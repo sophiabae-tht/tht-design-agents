@@ -12,19 +12,19 @@ Turn on the claude.ai connectors for **Linear, Notion, Figma and Slack** (claude
 
 | Command | What it does |
 |---|---|
-| `/audit [Figma page]` | Auditor inventories a Marketing Collateral page and flags what's outdated, ranked by impact. Read-only unless you add `write` |
+| `/auditor [Figma page]` | Auditor inventories a Marketing Collateral page and flags what's outdated, ranked by impact. Read-only unless you add `write` |
 | `/intake [project links]` | Brief and missing info from the project's Linear ticket(s), Figma frames and Slack threads; asks before posting |
 | `/build [project links]` | Redesigner builds in the [SB] file, then compliance-reviewer checks it |
-| `/review [project links]` | Compliance check only |
+| `/compliance [project links]` | Compliance check only |
 | `/feedback [project links]` | One change list from Figma, Linear and Slack feedback, for you to approve |
 | `/revise [project links]` | Applies approved changes as the next version |
-| `/adapt [project links] [formats]` | Sibling formats from an approved piece |
-| `/export [project links]` | Exporter checks size, bleed, resolution, color and build method, then exports print and digital files to `exports/` with a manifest. Sends nothing |
-| `/preflight [project links]` | Marketer's final release check: Go or No-go with a fix list. Sends nothing |
-| `/close [project links]` | Updates the Collateral Library; drafts the hand-off ping |
+| `/adapter [project links] [formats]` | Sibling formats from an approved piece |
+| `/exporter [project links]` | Exporter checks size, bleed, resolution, color and build method, then exports print and digital files to `exports/` with a manifest. Sends nothing |
+| `/marketer [project links]` | Marketer's final release check: Go or No-go with a fix list. Sends nothing |
+| `/librarian [project links]` | Updates the Collateral Library; drafts the hand-off ping |
 | `/pipeline [project links] [from <step>] [to <step>] [formats]` | Runs the steps chosen for the project (checkboxes on its dashboard page; all of them by default) in one session, in order. Stops wherever you need to decide, and when reviewers haven't given feedback yet, then gives the command to resume. Every approval inside a step is still asked for |
 | `/full [project links] [from <step>] [to <step>] [formats]` | Same as `/pipeline`, but runs every step whatever is chosen for the project |
-| `/read [references + notes]` | Reader studies references (links or files in `references/inbox/`) for visual language or collateral, and saves a note to `references/notes/` |
+| `/reader [references + notes]` | Reader studies references (links or files in `references/inbox/`) for visual language or collateral, and saves a note to `references/notes/` |
 | `/graphic [brief or ticket]` | 2–3 visual directions in the [SB] file |
 | `/brand [topic]` | Design-system proposal with mockups |
 

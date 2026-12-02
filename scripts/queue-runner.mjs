@@ -16,7 +16,9 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ALLOWED = new Set(["intake", "build", "review", "feedback", "revise", "adapt", "export", "preflight", "close", "pipeline", "full", "open"]);
+const ALLOWED = new Set(["intake", "build", "compliance", "feedback", "revise", "adapter", "exporter", "marketer", "librarian", "pipeline", "full", "open"]);
+// Commands were renamed to their agent's name (2026-12-02). Items queued before that keep their old names.
+const LEGACY_COMMANDS = { review: "compliance", adapt: "adapter", export: "exporter", preflight: "marketer", close: "librarian" };
 // "open" is a plain Claude Code session for a new project with no links yet: no prompt, just the project's env.
 const OPEN = "open";
 const PROJECT_RE = /^P-[a-z0-9]{8}$/;
@@ -63,8 +65,10 @@ const run = (file, args, extraEnv = {}) =>
 // Everything passed below was validated against strict patterns, so no quoting tricks can get through.
 const LEGACY_TICKET_RE = /^[A-Z]{2,6}-\d{1,6}$/;
 // Older dashboards send just a ticket ID with no links: treat the ticket as the only link.
-const normalize = (item) =>
-  !Array.isArray(item.links) && LEGACY_TICKET_RE.test(item.ticket || "") ? { ...item, links: [item.ticket], legacy: true } : item;
+const normalize = (raw) => {
+  const item = { ...raw, command: LEGACY_COMMANDS[raw.command] ?? raw.command };
+  return !Array.isArray(item.links) && LEGACY_TICKET_RE.test(item.ticket || "") ? { ...item, links: [item.ticket], legacy: true } : item;
+};
 const envFor = (item) => (item.legacy ? `THT_TICKET=${item.ticket}` : `THT_PROJECT=${item.ticket}`);
 
 const WORK_RE = /^https:\/\/www\.figma\.com\/design\/[0-9A-Za-z]{22,128}\/(?:\?node-id=\d+-\d+)?$/;
@@ -72,8 +76,15 @@ const promptFor = (item) =>
   item.command === OPEN
     ? ""
     : `/${item.command} ${item.links.join(" ")}${item.args ? ` ${item.args}` : ""}${item.workFile ? ` work-file=${item.workFile}` : ""}`;
+// The project's run mode. Only these two are ever passed; anything else (older dashboards send none) is acceptEdits.
+// acceptEdits: Claude asks before anything but file edits. auto: Claude Code's auto mode decides routine approvals.
+// Never bypassPermissions. The agents' instructions still require Sophia's yes for Figma writes, Linear, Slack,
+// Notion and anything sent out, whatever the mode.
+const RUN_MODES = new Set(["acceptEdits", "auto"]);
+const modeFor = (item) => (RUN_MODES.has(item.runMode) ? item.runMode : "acceptEdits");
 // The claude command line: a plain session has no initial prompt.
-const claudeFor = (item) => (item.command === OPEN ? "claude" : `claude '${promptFor(item)}'`);
+const claudeFor = (item) =>
+  `claude --permission-mode ${modeFor(item)}${item.command === OPEN ? "" : ` '${promptFor(item)}'`}`;
 const titleFor = (item) => (item.command === OPEN ? nameFor(item) : `${nameFor(item)} /${item.command}`);
 const nameFor = (item) => String(item.name || item.ticket || "Project").replace(/[^\p{L}\p{N} ._,&+:#/'()[\]-]/gu, "").slice(0, 60);
 
@@ -86,6 +97,21 @@ function openTerminal(item) {
 // Sessions Sophia asked for just now (Open in cmux, "Open a session now") come to the front.
 // Queued steps open in the background so they don't pull her out of what she's doing.
 const wantsFocus = (item) => item.command === OPEN || item.priority === true;
+
+/** The end of an error message, where cmux puts the actual reason. */
+const tail = (e) => String(e).replace(/\s+/g, " ").slice(-220);
+
+/** Poll cmux until its socket answers. A freshly launched cmux restores its workspaces first, which can take a while. */
+async function waitForCmux(auth) {
+  for (let i = 0; i < 30; i++) {
+    await new Promise((r) => setTimeout(r, 1000));
+    if (await run(CMUX, ["workspace", "list"], auth).then(() => true, () => false)) {
+      await new Promise((r) => setTimeout(r, 1000));
+      return true;
+    }
+  }
+  return false;
+}
 
 async function openCmux(item) {
   const args = [
@@ -102,12 +128,13 @@ async function openCmux(item) {
   try {
     await run(CMUX, args, auth);
   } catch (e) {
-    // cmux may not be running yet: start it, give it a moment, try once more.
-    if (!/denied/i.test(String(e))) {
-      await run("open", ["-a", "cmux"]).catch(() => {});
-      await new Promise((r) => setTimeout(r, 4000));
-      await run(CMUX, args, auth);
-    } else throw e;
+    // cmux may not be running: start it, wait until it answers (up to 30 s), then try once more.
+    // Refused for auth (cmux Settings → socket password): waiting won't help, so fall back straight away.
+    if (/denied|password|auth/i.test(String(e))) throw e;
+    log(`cmux didn't answer (${tail(e)}); starting it`);
+    await run("open", ["-a", "cmux"]).catch(() => {});
+    if (!(await waitForCmux(auth))) throw new Error("cmux didn't start within 30 seconds");
+    await run(CMUX, args, auth);
   }
   if (wantsFocus(item)) await run("open", ["-a", "cmux"]).catch(() => {});
 }
@@ -120,7 +147,7 @@ async function openItem(item) {
       await openCmux(item);
       return "cmux";
     } catch (e) {
-      log(`cmux refused (${String(e).slice(0, 160)}); opening Terminal instead`);
+      log(`cmux refused (${tail(e)}); opening Terminal instead`);
     }
   }
   await openTerminal(item);
@@ -153,7 +180,7 @@ async function tick() {
     return true;
   }
   const where = await openItem(item);
-  log(`opened ${item.command === OPEN ? `a session for ${item.ticket}` : promptFor(item)} in ${where}`);
+  log(`opened ${item.command === OPEN ? `a session for ${item.ticket}` : promptFor(item)} in ${where} (${modeFor(item)})`);
   return true;
 }
 

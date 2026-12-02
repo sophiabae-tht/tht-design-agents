@@ -1,6 +1,6 @@
 ---
 name: adapter
-description: DRAFT. Turns an approved collateral piece into sibling formats (flyer → postcard, social post) in the [SB] file. Use for /adapt.
+description: DRAFT. Turns an approved collateral piece into sibling formats (flyer → postcard, social post) in the [SB] file. Use for /adapter.
 tools: mcp__claude_ai_Figma__create_session, mcp__claude_ai_Figma__get_metadata, mcp__claude_ai_Figma__get_screenshot, mcp__claude_ai_Figma__get_design_context, mcp__claude_ai_Figma__search_design_system, mcp__claude_ai_Figma__get_figma_skill, mcp__claude_ai_Figma__use_figma, mcp__claude_ai_Notion__notion-search, mcp__claude_ai_Notion__notion-fetch, mcp__claude_ai_Notion__notion-query-data-sources, mcp__claude_ai_Linear__get_issue
 model: opus
 skills: collateral-standards

@@ -18,8 +18,7 @@ import {
   type SessionStatus,
   type OpenIn,
   type QueueMode,
-  type TicketSummary,
-} from "./types";
+  type TicketSummary, DEFAULT_RUN_MODE, type RunMode, canonicalCommand, } from "./types";
 import {
   MAX_LINKS,
   OFFICIAL_FILE_KEY,
@@ -86,6 +85,8 @@ interface ProjectRecord {
   workFile: string;
   /** Pipeline steps /pipeline runs for this project, in pipeline order. Empty = every step. */
   steps: string[];
+  /** Accept edits (default) or Auto. Older records without it read as Accept edits. */
+  runMode: RunMode;
   createdAt: number;
 }
 
@@ -101,7 +102,8 @@ function parseProject(raw: Record<string, unknown> | null): ProjectRecord | null
     name: String(raw.name ?? ""),
     links: links.map(String),
     workFile: raw.workFile ? String(raw.workFile) : "",
-    steps: typeof raw.steps === "string" && raw.steps ? (JSON.parse(raw.steps) as string[]) : Array.isArray(raw.steps) ? (raw.steps as string[]).map(String) : [],
+    steps: (typeof raw.steps === "string" && raw.steps ? (JSON.parse(raw.steps) as string[]) : Array.isArray(raw.steps) ? (raw.steps as string[]).map(String) : []).map(canonicalCommand),
+    runMode: raw.runMode === "auto" ? "auto" : DEFAULT_RUN_MODE,
     createdAt: num(raw.createdAt),
   };
 }
@@ -112,7 +114,7 @@ async function getProject(pid: string): Promise<ProjectRecord | null> {
 
 async function saveProject(pr: ProjectRecord, newLinks: string[], dropLinks: string[] = []) {
   const p = redis().pipeline();
-  p.hset(K.project(pr.id), { id: pr.id, name: pr.name, links: JSON.stringify(pr.links), workFile: pr.workFile, steps: JSON.stringify(pr.steps), createdAt: pr.createdAt });
+  p.hset(K.project(pr.id), { id: pr.id, name: pr.name, links: JSON.stringify(pr.links), workFile: pr.workFile, steps: JSON.stringify(pr.steps), runMode: pr.runMode, createdAt: pr.createdAt });
   if (newLinks.length) p.hset(K.linkIndex, Object.fromEntries(newLinks.map((l) => [l, pr.id])));
   if (dropLinks.length) p.hdel(K.linkIndex, ...dropLinks);
   p.zadd(K.tickets, { score: Date.now(), member: pr.id });
@@ -149,7 +151,7 @@ async function resolveProject(e: IncomingEvent, current?: string): Promise<strin
     }
     return target;
   }
-  const pr: ProjectRecord = { id: newProjectId(), name: defaultProjectName(unowned), links: unowned, workFile: "", steps: [], createdAt: Date.now() };
+  const pr: ProjectRecord = { id: newProjectId(), name: defaultProjectName(unowned), links: unowned, workFile: "", steps: [], runMode: DEFAULT_RUN_MODE, createdAt: Date.now() };
   await saveProject(pr, unowned);
   return pr.id;
 }
@@ -200,8 +202,8 @@ export async function ingest(e: IncomingEvent): Promise<void> {
       setStatus("running");
       upd.waitingReason = "";
       if (e.command) {
-        upd.command = e.command;
-        activity = `/${e.command}`;
+        upd.command = canonicalCommand(e.command);
+        activity = `/${upd.command}`;
       } else activity = "New instruction";
       break;
     case "PreToolUse":
@@ -327,7 +329,7 @@ function parseSession(raw: Record<string, unknown> | null, agentsRaw: Record<str
     id: String(raw.id),
     ticket: str(raw.ticket) ?? NO_TICKET,
     workspace: str(raw.workspace),
-    command: str(raw.command) || undefined,
+    command: str(raw.command) ? canonicalCommand(String(raw.command)) : undefined,
     status,
     statusTs: num(raw.statusTs),
     tool: str(raw.tool) || undefined,
@@ -348,7 +350,7 @@ function parseQueue(raw: Record<string, unknown> | null): QueueItem | null {
   return {
     id: String(raw.id),
     ticket: String(raw.ticket),
-    command: String(raw.command),
+    command: canonicalCommand(String(raw.command)),
     args: str(raw.args) || undefined,
     status: String(raw.status) as QueueItem["status"],
     createdAt: num(raw.createdAt),
@@ -469,6 +471,7 @@ export async function getState(selected?: string) {
       t.links = rec.links.map(describeLink);
       t.workFile = describeWorkFile(rec.workFile);
       t.steps = resolveSteps(rec.steps);
+      t.runMode = rec.runMode;
     });
   }
 
@@ -533,7 +536,7 @@ export async function createProject(name: string | undefined, linksText: string,
   if (!links.length && !cleanName(name)) throw new Error("Give the project a name or at least one link");
   const workFile = workFileText?.trim() ? parseWorkFile(workFileText) : "";
   await assertUnowned(links);
-  const pr: ProjectRecord = { id: newProjectId(), name: cleanName(name) || defaultProjectName(links), links, workFile, steps: [], createdAt: Date.now() };
+  const pr: ProjectRecord = { id: newProjectId(), name: cleanName(name) || defaultProjectName(links), links, workFile, steps: [], runMode: DEFAULT_RUN_MODE, createdAt: Date.now() };
   await saveProject(pr, links);
   return pr.id;
 }
@@ -584,7 +587,15 @@ export async function lookupProjectSteps(pid: string | undefined, links: string[
   if (!id) id = (await owners(links.filter(isLinkId).slice(0, MAX_LINKS))).find((o): o is string => !!o);
   const pr = id ? await getProject(id) : null;
   if (!pr) return null;
-  return { project: pr.id, name: pr.name, steps: resolveSteps(pr.steps), all: !pr.steps.length };
+  return { project: pr.id, name: pr.name, steps: resolveSteps(pr.steps), all: !pr.steps.length, runMode: pr.runMode };
+}
+
+/** Accept edits (step by step) or Auto for a project's runs. */
+export async function setRunMode(pid: string, mode: unknown) {
+  const pr = await getProject(pid);
+  if (!pr) throw new Error("Project not found");
+  if (mode !== "auto" && mode !== "acceptEdits") throw new Error("Mode must be auto or acceptEdits");
+  await saveProject({ ...pr, runMode: mode }, []);
 }
 
 /** Archive (archived=true) or restore a project. Archiving keeps everything and cancels its queued steps. */
@@ -672,13 +683,15 @@ export async function moveSession(sessionId: string, pid: string) {
 }
 
 export function validateCommand(ticket: string, command: string, args?: string) {
+  command = canonicalCommand(command);
   if (!isProjectId(ticket)) throw new Error("Pick a project first");
   if (!QUEUEABLE.has(command)) throw new Error(`/${command} can't be queued from the dashboard`);
   if (args && !ARGS_RE.test(args)) throw new Error("Extra arguments may only be lowercase words, like: postcard social");
-  if (args && command !== "adapt" && !PIPELINE_RUNS.has(command)) throw new Error("Only /adapt, /pipeline and /full take extra arguments");
+  if (args && command !== "adapter" && !PIPELINE_RUNS.has(command)) throw new Error("Only /adapter, /pipeline and /full take extra arguments");
 }
 
 export async function enqueue(ticket: string, command: string, args?: string): Promise<QueueItem> {
+  command = canonicalCommand(command);
   validateCommand(ticket, command, args);
   const pr = await getProject(ticket);
   if (!pr) throw new Error("Project not found");
@@ -847,6 +860,7 @@ export async function claim(max: number): Promise<QueueItem | null> {
       name: pr.name,
       links: pr.links.map((l) => describeLink(l).arg),
       workFile: describeWorkFile(pr.workFile).arg,
+      runMode: pr.runMode,
       openIn,
     };
   }

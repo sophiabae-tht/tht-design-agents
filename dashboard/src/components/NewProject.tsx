@@ -65,7 +65,7 @@ export default function NewProject({
               <input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} />
               <span className="t-tiny">
                 <span className="c-strong">Open a session now</span>
-                <span className="c-weaker"> · {links.trim() ? "starts /intake" : "a plain session; add links to start with /intake"}, in a new cmux or Terminal window</span>
+                <span className="c-weaker"> · {links.trim() ? "starts /intake" : "a plain session; add links to start with /intake"}, in a new cmux or Terminal window. Keep it open while the agents work.</span>
               </span>
             </label>
             <div className="formActions">

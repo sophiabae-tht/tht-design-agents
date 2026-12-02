@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Archive, ArrowClockwise, ArrowCounterClockwise, Check, Play, TerminalWindow, Trash, FigmaLogo, PencilRuler, PencilSimple, Plus, Queue as QueueIcon, Ticket, X } from "@phosphor-icons/react";
-import { FULL_COMMAND, OPEN_COMMAND, PIPELINE, PIPELINE_COMMAND, PIPELINE_RUNS, type ProjectLink, type Session, type TicketSummary } from "@/lib/types";
+import { Archive, ArrowClockwise, FastForward, Footprints, ArrowCounterClockwise, Check, Play, TerminalWindow, Trash, FigmaLogo, PencilRuler, PencilSimple, Plus, Queue as QueueIcon, Ticket, X } from "@phosphor-icons/react";
+import { DEFAULT_RUN_MODE, FULL_COMMAND, OPEN_COMMAND, PIPELINE, PIPELINE_COMMAND, PIPELINE_RUNS, type ProjectLink, type RunMode, type Session, type TicketSummary } from "@/lib/types";
 import { QueueList } from "./Queue";
 import SessionCard from "./SessionCard";
 import {
@@ -21,6 +21,21 @@ import {
 } from "./shared";
 
 type Detail = NonNullable<DashboardState["detail"]>;
+
+const RUN_MODES: { mode: RunMode; label: string; icon: typeof Footprints; text: string }[] = [
+  {
+    mode: "acceptEdits",
+    label: "Accept edits",
+    icon: Footprints,
+    text: "Step by step: one agent at a time, and it stops after each step for your go-ahead. You approve tool calls as they come up.",
+  },
+  {
+    mode: "auto",
+    label: "Auto",
+    icon: FastForward,
+    text: "Runs by itself from step to step. It still stops for Linear comments, Slack, the official file and anything sent out.",
+  },
+];
 
 function ProjectCard({
   project,
@@ -101,6 +116,7 @@ function PipelinePane({
   setAdaptArgs,
   onQueue,
   onSetSteps,
+  onSetRunMode,
 }: {
   project?: TicketSummary;
   detail?: Detail;
@@ -109,7 +125,9 @@ function PipelinePane({
   setAdaptArgs: (v: string) => void;
   onQueue: (command: string, args?: string) => void;
   onSetSteps: (steps: string[]) => void;
+  onSetRunMode: (mode: RunMode) => void;
 }) {
+  const runMode: RunMode = project?.runMode ?? DEFAULT_RUN_MODE;
   const sessions = detail?.sessions ?? [];
   const queue = detail?.queue ?? [];
   const canQueue = !!project?.links.length;
@@ -168,6 +186,17 @@ function PipelinePane({
           ) : null}
         </div>
       </header>
+      <div className="runModeBar">
+        <div className="segmented sm" role="radiogroup" aria-label="How runs go for this project">
+          {RUN_MODES.map((m) => (
+            <button key={m.mode} role="radio" aria-checked={runMode === m.mode} className={runMode === m.mode ? "on" : ""} onClick={() => runMode !== m.mode && onSetRunMode(m.mode)}>
+              <m.icon size={14} weight="bold" aria-hidden="true" />
+              {m.label}
+            </button>
+          ))}
+        </div>
+        <p className="t-tiny c-weak">{RUN_MODES.find((m) => m.mode === runMode)?.text}</p>
+      </div>
       <Progress value={chosen.length ? doneCount / chosen.length : 0} />
       {openRun?.status === "waiting" ? (
         <p className="callout t-tiny">
@@ -203,8 +232,8 @@ function PipelinePane({
                       .join(" · ") || "\u00a0"}
                   </span>
                   {st === "waiting" && latest?.waitingReason ? <span className="t-tiny callout">{latest.waitingReason}</span> : null}
-                  {p.command === "adapt" && st !== "queued" ? (
-                    <input className="sm" type="text" placeholder="Formats: postcard social" aria-label="Formats for /adapt" value={adaptArgs} onChange={(e) => setAdaptArgs(e.target.value)} />
+                  {p.command === "adapter" && st !== "queued" ? (
+                    <input className="sm" type="text" placeholder="Formats: postcard social" aria-label="Formats for /adapter" value={adaptArgs} onChange={(e) => setAdaptArgs(e.target.value)} />
                   ) : null}
                 </div>
                 <div className="stepSide">
@@ -239,7 +268,7 @@ function PipelinePane({
           ) : (
             <Empty>No runs yet.</Empty>
           )}
-          {other.length ? <p className="t-tiny c-weaker">{other.length} other run{other.length > 1 ? "s" : ""} (/audit, /read…)</p> : null}
+          {other.length ? <p className="t-tiny c-weaker">{other.length} other run{other.length > 1 ? "s" : ""} (/auditor, /reader…)</p> : null}
         </div>
       </div>
     </section>
@@ -278,6 +307,7 @@ export function ProjectView({
   onAddLinks,
   onRemoveLink,
   onSetSteps,
+  onSetRunMode,
   openIn,
   onOpenSession,
 }: {
@@ -296,6 +326,7 @@ export function ProjectView({
   onAddLinks: (pid: string, links: string) => Promise<boolean>;
   onRemoveLink: (pid: string, link: ProjectLink) => void;
   onSetSteps: (pid: string, steps: string[]) => void;
+  onSetRunMode: (pid: string, mode: RunMode) => void;
 }) {
   if (!project) {
     return (
@@ -347,7 +378,7 @@ export function ProjectView({
         onRemoveLink={onRemoveLink}
       />
       <div className="panes two wideLeft">
-        <PipelinePane project={project} detail={detail} now={now} adaptArgs={adaptArgs} setAdaptArgs={setAdaptArgs} onQueue={onQueue} onSetSteps={(steps) => onSetSteps(project.id, steps)} />
+        <PipelinePane project={project} detail={detail} now={now} adaptArgs={adaptArgs} setAdaptArgs={setAdaptArgs} onQueue={onQueue} onSetSteps={(steps) => onSetSteps(project.id, steps)} onSetRunMode={(mode) => onSetRunMode(project.id, mode)} />
         <ActivityPane
           detail={detail}
           actions={

@@ -20,7 +20,7 @@ Design agents for Thrive client collateral. This repo holds the agents' instruct
 | Feedback Log | data source `collection://42af2767-0992-8140-8785-000b512ae066` (Piece relates to Collateral Library) |
 | Brand Proposals | data source `collection://42af2767-0992-81ae-8b7d-000bc775698a` |
 | Requesters | Susanna Sensing, Regan Clay, Daisy Bourne |
-| Exports | `exports/[project]/[piece]_v[n]/` in this repo, git-ignored. Written by `/export` |
+| Exports | `exports/[project]/[piece]_v[n]/` in this repo, git-ignored. Written by `/exporter` |
 | Agent dashboard | `dashboard/` (Next.js), live at https://tht-design-agents.vercel.app. Fed by `.claude/hooks/report-event.*`; queued commands opened by `scripts/queue-runner.mjs` |
 
 ## Ground rules
@@ -41,8 +41,8 @@ Design agents for Thrive client collateral. This repo holds the agents' instruct
 - Figma tools: call `create_session` once per task before other Figma file tools, and reuse its sessionId.
 - `dashboard/` is app code. Collateral agents never read, edit, or run it; only work on it when Sophia asks for dashboard changes.
 - Never commit, push, or deploy. Sophia does that herself.
-- Final files come from the exporter agent (`/export`): it checks size, bleed, resolution, color and build method, then exports to `exports/` (git-ignored) with a manifest. Figma can't export CMYK, PDF/X or crop marks; the exporter lists those as hand-off steps and never claims a file is print-ready when it isn't.
-- Nothing leaves Thrive without a Go from the marketer agent (`/preflight`) and Sophia's yes. The marketer checks; it never sends, prints or publishes.
+- Final files come from the exporter agent (`/exporter`): it checks size, bleed, resolution, color and build method, then exports to `exports/` (git-ignored) with a manifest. Figma can't export CMYK, PDF/X or crop marks; the exporter lists those as hand-off steps and never claims a file is print-ready when it isn't.
+- Nothing leaves Thrive without a Go from the marketer agent (`/marketer`) and Sophia's yes. The marketer checks; it never sends, prints or publishes.
 
 ## Project inputs
 

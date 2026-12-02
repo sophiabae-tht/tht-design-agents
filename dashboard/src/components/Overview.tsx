@@ -2,7 +2,7 @@
 
 import type { OpenIn, QueueItem, QueueMode, Session } from "@/lib/types";
 import { NO_TICKET, PIPELINE, PIPELINE_RUNS } from "@/lib/types";
-import { ArrowRight, CheckCircle, Play, Plus, Rows, TerminalWindow, Tray, WarningCircle } from "@phosphor-icons/react";
+import { ArrowRight, CheckCircle, Info, Play, Plus, Rows, TerminalWindow, Tray, WarningCircle } from "@phosphor-icons/react";
 import { QueueList } from "./Queue";
 import {
   AGENT_TEAM,
@@ -329,6 +329,10 @@ function UpNextCard({
           <span className="t-tiny c-weaker">{projectsInPlay} projects in play. cmux keeps them in separate workspaces.</span>
         ) : null}
       </div>
+      <p className="keepOpen t-tiny">
+        <Info size={14} weight="bold" aria-hidden="true" />
+        Keep {state.openIn === "terminal" ? "Terminal" : "cmux"} open while agents work. Closing it stops their runs.
+      </p>
       <div className="scroll tileScroll">
         <QueueList items={state.queued} now={state.now} onOpen={onOpen} />
       </div>
