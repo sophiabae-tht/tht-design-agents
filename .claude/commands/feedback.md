@@ -1,6 +1,6 @@
 ---
-description: Gather all feedback on a piece into one change list
-argument-hint: [Linear ticket ID]
+description: Gather all feedback on a project into one change list
+argument-hint: [Linear tickets and/or Figma links]
 ---
 
-Use the feedback agent on ticket $ARGUMENTS. Return one change list for me to mark apply / skip / ask. Draft replies but send nothing.
+Use the feedback agent on this project: $ARGUMENTS. Return one change list for me to mark apply / skip / ask. Draft replies but send nothing.

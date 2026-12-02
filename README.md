@@ -13,20 +13,23 @@ Turn on the claude.ai connectors for **Linear, Notion, Figma and Slack** (claude
 | Command | What it does |
 |---|---|
 | `/audit [Figma page]` | Auditor inventories a Marketing Collateral page and flags what's outdated, ranked by impact. Read-only unless you add `write` |
-| `/intake [ticket]` | Brief and missing info from a Linear ticket and its Slack thread; asks before posting |
-| `/build [ticket]` | Redesigner builds in the [SB] file, then compliance-reviewer checks it |
-| `/review [ticket]` | Compliance check only |
-| `/feedback [ticket]` | One change list from Figma, Linear and Slack feedback, for you to approve |
-| `/revise [ticket]` | Applies approved changes as the next version |
-| `/adapt [ticket] [formats]` | Sibling formats from an approved piece |
-| `/close [ticket]` | Updates the Collateral Library; drafts the hand-off ping |
+| `/intake [project links]` | Brief and missing info from the project's Linear ticket(s), Figma frames and Slack threads; asks before posting |
+| `/build [project links]` | Redesigner builds in the [SB] file, then compliance-reviewer checks it |
+| `/review [project links]` | Compliance check only |
+| `/feedback [project links]` | One change list from Figma, Linear and Slack feedback, for you to approve |
+| `/revise [project links]` | Applies approved changes as the next version |
+| `/adapt [project links] [formats]` | Sibling formats from an approved piece |
+| `/close [project links]` | Updates the Collateral Library; drafts the hand-off ping |
 | `/read [references + notes]` | Reader studies references (links or files in `references/inbox/`) for visual language or collateral, and saves a note to `references/notes/` |
 | `/graphic [brief or ticket]` | 2–3 visual directions in the [SB] file |
 | `/brand [topic]` | Design-system proposal with mockups |
 
 ## Dashboard
 
-`dashboard/` is the live status board: https://tht-design-agents.vercel.app. It shows each agent's status by Linear ticket and lets you queue pipeline steps.
+`dashboard/` is the live status board: https://tht-design-agents.vercel.app. It shows each agent's status by project and lets you queue pipeline steps.
+
+- **Projects:** a name plus any mix of Linear tickets (DES, BIZ) and Figma links, up to 12. Create one with **New project**, or just run a command that mentions a ticket or Figma link and it's filed (or a new project starts) automatically. "Project links" in the commands above means all of them, e.g. `/build DES-123 https://www.figma.com/design/…?node-id=695-83`.
+- **Queue:** up to 3 queued runs at once (`QUEUE_MAX`); the rest wait in order and the next ones start as slots free. Drag or use Top/Up/Down to reorder, Pause/Resume a step, and switch the whole queue between **Auto**, **Manual** (waits for **Start next**) and **Paused**. Read-only steps run side by side; build, revise and adapt wait for each other within a project but run in parallel across projects.
 
 - **Reporting:** hooks in `.claude/settings.json` run `.claude/hooks/report-event.sh` and send a short status event for each session (session, agent, tool name, ticket; never prompts or tool inputs).
 - **Queue:** `scripts/queue-runner.mjs` runs on your Mac as a login job (`com.tht.agent-queue-runner`) and opens each queued command as a cmux workspace (or Terminal), up to 3 at once and one per ticket. Log: `~/Library/Logs/tht-queue-runner.log`.

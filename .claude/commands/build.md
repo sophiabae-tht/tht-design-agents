@@ -1,6 +1,6 @@
 ---
-description: Build a ticket in the [SB] file, then run a compliance check
-argument-hint: [Linear ticket ID]
+description: Build a project's piece in the [SB] file, then run a compliance check
+argument-hint: [Linear tickets and/or Figma links]
 ---
 
-Use the redesigner agent to build ticket $ARGUMENTS in the [SB] file, then the compliance-reviewer agent on the result. Show both reports and the alignment note.
+Use the redesigner agent to build this project in the [SB] file: $ARGUMENTS. Then run the compliance-reviewer agent on the result. Show both reports and the alignment note.

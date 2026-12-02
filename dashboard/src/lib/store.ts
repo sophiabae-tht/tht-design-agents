@@ -2,18 +2,29 @@ import { redis } from "./redis";
 import {
   ACTIVE_STATUSES,
   ARGS_RE,
+  DEFAULT_MAX_PARALLEL,
+  EDITING_COMMANDS,
   NO_TICKET,
   QUEUEABLE,
   STALE_MS,
-  TICKET_RE,
   type ActivityEvent,
   type AgentRun,
   type IncomingEvent,
   type QueueItem,
   type Session,
   type SessionStatus,
+  type QueueMode,
   type TicketSummary,
 } from "./types";
+import {
+  MAX_LINKS,
+  defaultProjectName,
+  describeLink,
+  isLinkId,
+  isProjectId,
+  newProjectId,
+  parseLinkInput,
+} from "./projects";
 
 const K = {
   session: (id: string) => `s:${id}`,
@@ -22,9 +33,16 @@ const K = {
   tickets: "tickets",
   ticketSessions: (t: string) => `t:${t}:s`,
   ticketEvents: (t: string) => `t:${t}:e`,
+  project: (pid: string) => `p:${pid}`,
+  /** Hash: link ID → project ID. */
+  linkIndex: "links",
   queueList: "q",
   queueAll: "qall",
   queueItem: (id: string) => `q:${id}`,
+  /** Parallel-run limit last reported by the queue runner. */
+  maxParallel: "cfg:maxParallel",
+  /** QueueMode: "auto" (default), "manual" (only after Start next) or "paused" (nothing starts). */
+  queueMode: "cfg:queueMode",
 };
 
 const str = (v: unknown) => (v === undefined || v === null ? undefined : String(v));
@@ -45,6 +63,69 @@ function clip(s: string | undefined, n: number) {
   return t.length > n ? `${t.slice(0, n - 1)}…` : t;
 }
 
+// ---------- projects ----------
+
+interface ProjectRecord {
+  id: string;
+  name: string;
+  links: string[];
+  createdAt: number;
+}
+
+function parseProject(raw: Record<string, unknown> | null): ProjectRecord | null {
+  if (!raw || !raw.id) return null;
+  const links = typeof raw.links === "string" ? (JSON.parse(raw.links) as string[]) : ((raw.links as string[]) ?? []);
+  return { id: String(raw.id), name: String(raw.name ?? ""), links: links.map(String), createdAt: num(raw.createdAt) };
+}
+
+async function getProject(pid: string): Promise<ProjectRecord | null> {
+  return parseProject(await redis().hgetall<Record<string, unknown>>(K.project(pid)));
+}
+
+async function saveProject(pr: ProjectRecord, newLinks: string[], dropLinks: string[] = []) {
+  const p = redis().pipeline();
+  p.hset(K.project(pr.id), { id: pr.id, name: pr.name, links: JSON.stringify(pr.links), createdAt: pr.createdAt });
+  if (newLinks.length) p.hset(K.linkIndex, Object.fromEntries(newLinks.map((l) => [l, pr.id])));
+  if (dropLinks.length) p.hdel(K.linkIndex, ...dropLinks);
+  p.zadd(K.tickets, { score: Date.now(), member: pr.id });
+  await p.exec();
+}
+
+/** Which project owns each link, or null. */
+async function owners(links: string[]): Promise<(string | null)[]> {
+  if (!links.length) return [];
+  const res = await redis().hmget<Record<string, string | null>>(K.linkIndex, ...links);
+  return links.map((l) => (res?.[l] ? String(res[l]) : null));
+}
+
+/**
+ * File an event under a project.
+ * 1. The queue runner passes THT_PROJECT: use it.
+ * 2. Otherwise match any link in the prompt to a project that already has it.
+ * 3. A session already in a project keeps it; new links in its prompts are added to that project.
+ * 4. Links nobody has seen start a new project.
+ */
+async function resolveProject(e: IncomingEvent, current?: string): Promise<string | undefined> {
+  if (e.project && isProjectId(e.project) && (await getProject(e.project))) return e.project;
+  const links = [...new Set([...(e.links ?? []), ...(e.ticket ? [e.ticket] : [])])].filter(isLinkId).slice(0, MAX_LINKS);
+  if (!links.length) return current;
+  const own = await owners(links);
+  const target = current ?? own.find((o): o is string => !!o);
+  const unowned = links.filter((_, i) => !own[i]);
+  if (target) {
+    const pr = await getProject(target);
+    if (pr && unowned.length) {
+      const room = MAX_LINKS - pr.links.length;
+      const add = unowned.slice(0, Math.max(0, room));
+      if (add.length) await saveProject({ ...pr, links: [...pr.links, ...add] }, add);
+    }
+    return target;
+  }
+  const pr: ProjectRecord = { id: newProjectId(), name: defaultProjectName(unowned), links: unowned, createdAt: Date.now() };
+  await saveProject(pr, unowned);
+  return pr.id;
+}
+
 // ---------- ingest ----------
 
 export async function ingest(e: IncomingEvent): Promise<void> {
@@ -54,8 +135,8 @@ export async function ingest(e: IncomingEvent): Promise<void> {
   const cur = ((await r.hgetall<Record<string, unknown>>(key)) ?? {}) as Record<string, unknown>;
 
   const prevTicket = str(cur.ticket);
-  let ticket = e.ticket && TICKET_RE.test(e.ticket) ? e.ticket : prevTicket ?? NO_TICKET;
-  if (prevTicket && prevTicket !== NO_TICKET && ticket === NO_TICKET) ticket = prevTicket;
+  const current = prevTicket && prevTicket !== NO_TICKET ? prevTicket : undefined;
+  const ticket = (await resolveProject(e, current)) ?? prevTicket ?? NO_TICKET;
 
   const upd: Record<string, string | number> = { id: e.sessionId, ticket, updatedAt: now };
   if (!cur.startedAt) upd.startedAt = now;
@@ -86,7 +167,7 @@ export async function ingest(e: IncomingEvent): Promise<void> {
       upd.waitingReason = "";
       if (e.command) {
         upd.command = e.command;
-        activity = `/${e.command}${ticket !== NO_TICKET ? ` ${ticket}` : ""}`;
+        activity = `/${e.command}`;
       } else activity = "New instruction";
       break;
     case "PreToolUse":
@@ -231,12 +312,20 @@ function parseQueue(raw: Record<string, unknown> | null): QueueItem | null {
     createdAt: num(raw.createdAt),
     launchedAt: raw.launchedAt ? num(raw.launchedAt) : undefined,
     sessionId: str(raw.sessionId) || undefined,
+    released: raw.released === 1 || raw.released === "1" || raw.released === true,
+    held: raw.held === 1 || raw.held === "1" || raw.held === true,
   };
 }
 
-async function loadSessions(limit = 150): Promise<Session[]> {
+/** Sessions updated in the last `sinceMs`, newest first. Keeps reads (and Upstash usage) small. */
+async function loadSessions(sinceMs = 3 * 24 * 60 * 60 * 1000, limit = 60): Promise<Session[]> {
   const r = redis();
-  const ids = await r.zrange<string[]>(K.sessions, 0, limit - 1, { rev: true });
+  const ids = await r.zrange<string[]>(K.sessions, "+inf", Date.now() - sinceMs, {
+    byScore: true,
+    rev: true,
+    offset: 0,
+    count: limit,
+  });
   if (!ids.length) return [];
   const p = r.pipeline();
   for (const id of ids) {
@@ -267,20 +356,33 @@ const isActive = (s: Session) => ACTIVE_STATUSES.includes(s.status) && !s.stale;
 
 export async function getState(selected?: string) {
   const r = redis();
-  const [sessions, queue, ticketIds] = await Promise.all([
+  const [sessions, queue, ticketIds, order, mode, maxRaw] = await Promise.all([
     loadSessions(),
     loadQueue(),
     r.zrange<string[]>(K.tickets, 0, 99, { rev: true, withScores: true }),
+    r.lrange<string>(K.queueList, 0, -1),
+    r.get<string>(K.queueMode),
+    r.get<number>(K.maxParallel),
   ]);
+  const maxParallel = Number(maxRaw) || DEFAULT_MAX_PARALLEL;
 
+  const blank = (id: string, updatedAt: number): TicketSummary => ({
+    id,
+    name: id === NO_TICKET ? "Sessions without a project" : "Untitled project",
+    links: [],
+    updatedAt,
+    status: "none",
+    active: 0,
+    waiting: 0,
+  });
   const tickets = new Map<string, TicketSummary>();
   for (let i = 0; i < ticketIds.length; i += 2) {
     const id = String(ticketIds[i]);
-    tickets.set(id, { id, updatedAt: Number(ticketIds[i + 1]), status: "none", active: 0, waiting: 0 });
+    tickets.set(id, blank(id, Number(ticketIds[i + 1])));
   }
   const rank: Record<string, number> = { waiting: 6, running: 5, starting: 4, queued: 3, failed: 2, idle: 1, ended: 0, none: -1 };
   for (const s of sessions) {
-    const t = tickets.get(s.ticket) ?? { id: s.ticket, updatedAt: s.updatedAt, status: "none" as const, active: 0, waiting: 0 };
+    const t = tickets.get(s.ticket) ?? blank(s.ticket, s.updatedAt);
     if (isActive(s)) t.active++;
     if (s.status === "waiting" && !s.stale) t.waiting++;
     const st = s.stale ? "idle" : s.status;
@@ -291,13 +393,31 @@ export async function getState(selected?: string) {
   }
   for (const q of queue) {
     if (q.status !== "queued" && q.status !== "launched") continue;
-    const t = tickets.get(q.ticket) ?? { id: q.ticket, updatedAt: q.createdAt, status: "none" as const, active: 0, waiting: 0 };
+    const t = tickets.get(q.ticket) ?? blank(q.ticket, q.createdAt);
     if (rank.queued > rank[t.status]) t.status = "queued";
     tickets.set(q.ticket, t);
   }
 
   // Sessions start under NO_TICKET and move once a ticket ID shows up; hide the empty bucket.
   if (!sessions.some((s) => s.ticket === NO_TICKET)) tickets.delete(NO_TICKET);
+
+  // Project names and links. Anything that isn't a real project (old data) is dropped.
+  const ids = [...tickets.keys()].filter((id) => id !== NO_TICKET);
+  if (ids.length) {
+    const p = r.pipeline();
+    for (const id of ids) p.hgetall(K.project(id));
+    const recs = ((await p.exec()) as (Record<string, unknown> | null)[]).map(parseProject);
+    ids.forEach((id, i) => {
+      const rec = recs[i];
+      if (!rec) {
+        tickets.delete(id);
+        return;
+      }
+      const t = tickets.get(id)!;
+      t.name = rec.name || defaultProjectName(rec.links);
+      t.links = rec.links.map(describeLink);
+    });
+  }
 
   const needsYou = sessions.filter((s) => s.status === "waiting" && !s.stale);
   const running = sessions.filter(isActive);
@@ -319,20 +439,75 @@ export async function getState(selected?: string) {
     tickets: [...tickets.values()].sort((a, b) => b.updatedAt - a.updatedAt),
     needsYou,
     runningCount: running.length,
-    queued: queue.filter((q) => q.status === "queued"),
+    queueRunningCount: slotsInUse(sessions, queue),
+    maxParallel,
+    queueMode: (mode === "manual" || mode === "paused" ? mode : "auto") as QueueMode,
+    // In the order they'll start.
+    queued: order
+      .map((id) => queue.find((q) => q.id === String(id)))
+      .filter((q): q is QueueItem => !!q && q.status === "queued"),
     detail,
   };
 }
 
 // ---------- tickets & queue ----------
 
-export async function addTicket(id: string) {
-  if (!TICKET_RE.test(id)) throw new Error("Ticket IDs look like DES-123");
-  await redis().zadd(K.tickets, { score: Date.now(), member: id });
+const cleanName = (name?: string) => name?.replace(/\s+/g, " ").trim().slice(0, 80) || "";
+
+/** Parse a block of links (one per line or separated by spaces/commas) into link IDs. */
+function parseLinks(text: string): string[] {
+  const parts = text.split(/[\n,]+|\s+(?=https?:|[A-Za-z]{2,6}-\d)/).map((x) => x.trim()).filter(Boolean);
+  const ids = [...new Set(parts.map(parseLinkInput))];
+  if (ids.length > MAX_LINKS) throw new Error(`A project can hold up to ${MAX_LINKS} links`);
+  return ids;
+}
+
+async function assertUnowned(links: string[], except?: string) {
+  const own = await owners(links);
+  const clash = links.findIndex((_, i) => own[i] && own[i] !== except);
+  if (clash >= 0) {
+    const other = await getProject(own[clash]!);
+    throw new Error(`${describeLink(links[clash]).label} is already in “${other?.name || "another project"}”`);
+  }
+}
+
+/** New project from a name and any mix of Linear tickets and Figma links. Returns its ID. */
+export async function createProject(name: string | undefined, linksText: string): Promise<string> {
+  const links = linksText.trim() ? parseLinks(linksText) : [];
+  if (!links.length && !cleanName(name)) throw new Error("Give the project a name or at least one link");
+  await assertUnowned(links);
+  const pr: ProjectRecord = { id: newProjectId(), name: cleanName(name) || defaultProjectName(links), links, createdAt: Date.now() };
+  await saveProject(pr, links);
+  return pr.id;
+}
+
+export async function addLinks(pid: string, linksText: string) {
+  const pr = await getProject(pid);
+  if (!pr) throw new Error("Project not found");
+  const links = parseLinks(linksText).filter((l) => !pr.links.includes(l));
+  if (!links.length) throw new Error("That link is already in this project");
+  if (pr.links.length + links.length > MAX_LINKS) throw new Error(`A project can hold up to ${MAX_LINKS} links`);
+  await assertUnowned(links, pid);
+  await saveProject({ ...pr, links: [...pr.links, ...links] }, links);
+}
+
+export async function removeLink(pid: string, linkId: string) {
+  const pr = await getProject(pid);
+  if (!pr) throw new Error("Project not found");
+  if (!pr.links.includes(linkId)) throw new Error("That link isn't in this project");
+  await saveProject({ ...pr, links: pr.links.filter((l) => l !== linkId) }, [], [linkId]);
+}
+
+export async function renameProject(pid: string, name: string) {
+  const pr = await getProject(pid);
+  if (!pr) throw new Error("Project not found");
+  const n = cleanName(name);
+  if (!n) throw new Error("Names can't be empty");
+  await saveProject({ ...pr, name: n }, []);
 }
 
 export function validateCommand(ticket: string, command: string, args?: string) {
-  if (!TICKET_RE.test(ticket)) throw new Error("Ticket IDs look like DES-123");
+  if (!isProjectId(ticket)) throw new Error("Pick a project first");
   if (!QUEUEABLE.has(command)) throw new Error(`/${command} can't be queued from the dashboard`);
   if (args && !ARGS_RE.test(args)) throw new Error("Extra arguments may only be lowercase words, like: postcard social");
   if (args && command !== "adapt") throw new Error("Only /adapt takes extra arguments");
@@ -340,10 +515,13 @@ export function validateCommand(ticket: string, command: string, args?: string) 
 
 export async function enqueue(ticket: string, command: string, args?: string): Promise<QueueItem> {
   validateCommand(ticket, command, args);
+  const pr = await getProject(ticket);
+  if (!pr) throw new Error("Project not found");
+  if (!pr.links.length) throw new Error("Add a Linear ticket or Figma link to this project first");
   const r = redis();
   const existing = await loadQueue();
   if (existing.some((q) => q.ticket === ticket && q.command === command && q.status === "queued")) {
-    throw new Error(`/${command} ${ticket} is already queued`);
+    throw new Error(`/${command} for “${pr.name}” is already queued`);
   }
   const item: QueueItem = { id: crypto.randomUUID(), ticket, command, args, status: "queued", createdAt: Date.now() };
   const p = r.pipeline();
@@ -365,40 +543,112 @@ export async function cancel(id: string) {
   await p.exec();
 }
 
+/** Launched by the runner but its session hasn't reported in yet: holds a slot for 10 minutes. */
+function isLaunching(q: QueueItem) {
+  return q.status === "launched" && !q.sessionId && !!q.launchedAt && Date.now() - q.launchedAt < 10 * 60 * 1000;
+}
+
+/** Queue slots in use: active queue-started sessions plus launches still opening. */
+function slotsInUse(sessions: Session[], queue: QueueItem[]) {
+  return sessions.filter((s) => isActive(s) && s.queueId).length + queue.filter(isLaunching).length;
+}
+
+export async function setQueueMode(mode: QueueMode) {
+  await redis().set(K.queueMode, mode);
+}
+
+/** Pause or resume one queued step. It keeps its place in line either way. */
+export async function holdQueued(id: string, held: boolean) {
+  const r = redis();
+  const item = parseQueue(await r.hgetall(K.queueItem(id)));
+  if (!item || item.status !== "queued") throw new Error("Only queued steps can be paused");
+  await r.hset(K.queueItem(id), { held: held ? 1 : 0, released: 0 });
+}
+
+/** Manual mode: let the next `count` queued steps start (the runner picks them up within seconds). */
+export async function releaseNext(count: number): Promise<number> {
+  const r = redis();
+  const [order, queue] = await Promise.all([r.lrange<string>(K.queueList, 0, -1), loadQueue()]);
+  const next = order
+    .map((id) => queue.find((q) => q.id === String(id)))
+    .filter((q): q is QueueItem => !!q && q.status === "queued" && !q.released && !q.held)
+    .slice(0, Math.max(0, Math.min(count, 8)));
+  if (!next.length) return 0;
+  const p = r.pipeline();
+  for (const q of next) p.hset(K.queueItem(q.id), { released: 1 });
+  await p.exec();
+  return next.length;
+}
+
+/** Reorder a queued step: "up", "down", "top", or "index" (drag and drop). Only queued steps move. */
+export async function moveQueued(id: string, to: "up" | "down" | "top" | "index", index = 0) {
+  const r = redis();
+  const [order, queue] = await Promise.all([r.lrange<string>(K.queueList, 0, -1), loadQueue()]);
+  const ids = order.map(String).filter((x) => queue.some((q) => q.id === x && q.status === "queued"));
+  const i = ids.indexOf(id);
+  if (i < 0) throw new Error("Only queued steps can be moved");
+  const last = ids.length - 1;
+  const j =
+    to === "index"
+      ? Math.max(0, Math.min(last, Math.floor(index)))
+      : to === "top"
+        ? 0
+        : to === "up"
+          ? Math.max(0, i - 1)
+          : Math.min(last, i + 1);
+  if (i === j) return;
+  ids.splice(i, 1);
+  ids.splice(j, 0, id);
+  const p = r.multi();
+  p.del(K.queueList);
+  p.rpush(K.queueList, ...ids);
+  await p.exec();
+}
+
 /**
  * Called by the local queue runner. Returns the next queued item it may launch, or null.
- * Rules: at most `max` active runs overall, and at most one active run per ticket.
+ * Rules:
+ * - At most `max` queue-started runs at once. Sessions you start yourself don't count.
+ * - Any number of read-only steps (intake, review, feedback, close) per project, side by side.
+ * - Only one step that edits Figma (build, revise, adapt) per project at a time, whoever started it.
  */
 export async function claim(max: number): Promise<QueueItem | null> {
   const r = redis();
-  const [sessions, queue, order] = await Promise.all([loadSessions(), loadQueue(), r.lrange<string>(K.queueList, 0, -1)]);
-  const now = Date.now();
-  const busy = new Set<string>();
-  let active = 0;
+  await r.set(K.maxParallel, max);
+  const [sessions, queue, order, mode] = await Promise.all([
+    loadSessions(STALE_MS + 60_000, 40),
+    loadQueue(),
+    r.lrange<string>(K.queueList, 0, -1),
+    r.get<string>(K.queueMode),
+  ]);
+  const editing = new Set<string>();
   for (const s of sessions) {
-    if (isActive(s)) {
-      active++;
-      busy.add(s.ticket);
-    }
+    if (isActive(s) && s.command && EDITING_COMMANDS.has(s.command)) editing.add(s.ticket);
   }
-  for (const q of queue) {
-    // Launched but its session hasn't reported in yet: count it for 10 minutes.
-    if (q.status === "launched" && !q.sessionId && q.launchedAt && now - q.launchedAt < 10 * 60 * 1000) {
-      active++;
-      busy.add(q.ticket);
-    }
-  }
-  if (active >= max) return null;
+  for (const q of queue) if (isLaunching(q) && EDITING_COMMANDS.has(q.command)) editing.add(q.ticket);
+  if (mode === "paused") return null;
+  if (slotsInUse(sessions, queue) >= max) return null;
+  const manual = mode === "manual";
+  const now = Date.now();
   const byId = new Map(queue.map((q) => [q.id, q]));
   for (const id of order.map(String)) {
     const q = byId.get(id);
     if (!q || q.status !== "queued") continue;
-    if (busy.has(q.ticket)) continue;
+    if (q.held) continue;
+    if (manual && !q.released) continue;
+    if (EDITING_COMMANDS.has(q.command) && editing.has(q.ticket)) continue;
     const p = r.pipeline();
+    const pr = await getProject(q.ticket);
+    if (!pr || !pr.links.length) {
+      // Project deleted or emptied since it was queued: drop the item.
+      await r.hset(K.queueItem(id), { status: "cancelled" });
+      await r.lrem(K.queueList, 0, id);
+      continue;
+    }
     p.hset(K.queueItem(id), { status: "launched", launchedAt: now });
     p.lrem(K.queueList, 0, id);
     await p.exec();
-    return { ...q, status: "launched", launchedAt: now };
+    return { ...q, status: "launched", launchedAt: now, name: pr.name, links: pr.links.map((l) => describeLink(l).arg) };
   }
   return null;
 }

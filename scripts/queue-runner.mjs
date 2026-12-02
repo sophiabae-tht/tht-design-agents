@@ -17,7 +17,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ALLOWED = new Set(["intake", "build", "review", "feedback", "revise", "adapt", "close"]);
-const TICKET_RE = /^[A-Z]{2,6}-\d{1,6}$/;
+const PROJECT_RE = /^P-[a-z0-9]{8}$/;
+// Each link arrives as a ticket ID or a canonical Figma URL built by the dashboard.
+const LINK_RE = /^(?:[A-Z]{2,6}-\d{1,6}|https:\/\/www\.figma\.com\/design\/[0-9A-Za-z]{22,128}\/(?:\?node-id=\d+-\d+)?)$/;
 const ARGS_RE = /^[a-z][a-z ,-]{0,60}$/;
 const ID_RE = /^[0-9a-f-]{36}$/;
 const POLL_MS = 15_000;
@@ -57,10 +59,17 @@ const run = (file, args, extraEnv = {}) =>
   );
 
 // Everything passed below was validated against strict patterns, so no quoting tricks can get through.
-const promptFor = (item) => `/${item.command} ${item.ticket}${item.args ? ` ${item.args}` : ""}`;
+const LEGACY_TICKET_RE = /^[A-Z]{2,6}-\d{1,6}$/;
+// Older dashboards send just a ticket ID with no links: treat the ticket as the only link.
+const normalize = (item) =>
+  !Array.isArray(item.links) && LEGACY_TICKET_RE.test(item.ticket || "") ? { ...item, links: [item.ticket], legacy: true } : item;
+const envFor = (item) => (item.legacy ? `THT_TICKET=${item.ticket}` : `THT_PROJECT=${item.ticket}`);
+
+const promptFor = (item) => `/${item.command} ${item.links.join(" ")}${item.args ? ` ${item.args}` : ""}`;
+const nameFor = (item) => String(item.name || item.ticket || "Project").replace(/[^\p{L}\p{N} ._,&+:#/'()[\]-]/gu, "").slice(0, 60);
 
 function openTerminal(item) {
-  const shell = `cd '${WORKSPACE}' && THT_TICKET=${item.ticket} THT_QUEUE_ID=${item.id} claude '${promptFor(item)}'`;
+  const shell = `cd '${WORKSPACE}' && ${envFor(item)} THT_QUEUE_ID=${item.id} claude '${promptFor(item)}'`;
   const script = `tell application "Terminal"\n  activate\n  do script "${shell}"\nend tell`;
   return run("osascript", ["-e", script]);
 }
@@ -68,10 +77,10 @@ function openTerminal(item) {
 async function openCmux(item) {
   const args = [
     "workspace", "create",
-    "--name", `${item.ticket} ${promptFor(item).split(" ")[0]}`,
+    "--name", `${nameFor(item)} /${item.command}`,
     "--description", `Queued from the agent dashboard: ${promptFor(item)}`,
     "--cwd", WORKSPACE,
-    "--env", `THT_TICKET=${item.ticket}`,
+    "--env", envFor(item),
     "--env", `THT_QUEUE_ID=${item.id}`,
     "--command", `claude '${promptFor(item)}'`,
     "--focus", "false",
@@ -110,10 +119,18 @@ async function tick() {
     signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) throw new Error(`claim failed: HTTP ${res.status}`);
-  const { item } = await res.json();
-  if (!item) return false;
+  const { item: raw } = await res.json();
+  if (!raw) return false;
+  const item = normalize(raw);
   const valid =
-    ALLOWED.has(item.command) && TICKET_RE.test(item.ticket) && ID_RE.test(item.id) && (!item.args || ARGS_RE.test(item.args));
+    ALLOWED.has(item.command) &&
+    (item.legacy ? LEGACY_TICKET_RE.test(item.ticket) : PROJECT_RE.test(item.ticket)) &&
+    ID_RE.test(item.id) &&
+    Array.isArray(item.links) &&
+    item.links.length > 0 &&
+    item.links.length <= 12 &&
+    item.links.every((l) => LINK_RE.test(l)) &&
+    (!item.args || ARGS_RE.test(item.args));
   if (!valid) {
     log("refused an item that failed validation", JSON.stringify(item));
     return true;

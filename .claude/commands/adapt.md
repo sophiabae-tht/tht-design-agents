@@ -1,6 +1,6 @@
 ---
 description: Make sibling formats from an approved piece
-argument-hint: [Linear ticket ID] [formats]
+argument-hint: [Linear tickets and/or Figma links] [formats]
 ---
 
-Use the adapter agent on ticket $ARGUMENTS. Recommend which formats are needed before building. Then compliance-reviewer on each.
+Use the adapter agent on this project: $ARGUMENTS. Any plain words at the end are the formats I want. Recommend which formats are needed before building. Then compliance-reviewer on each.

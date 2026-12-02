@@ -1,6 +1,6 @@
 ---
-description: Compliance check only, on the frame linked in a ticket
-argument-hint: [Linear ticket ID]
+description: Compliance check only, on a project's Figma frames
+argument-hint: [Linear tickets and/or Figma links]
 ---
 
-Use the compliance-reviewer agent on the frame linked in ticket $ARGUMENTS. Report only; change nothing.
+Use the compliance-reviewer agent on this project's frames: $ARGUMENTS. Report only; change nothing.

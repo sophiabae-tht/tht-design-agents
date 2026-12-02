@@ -18,6 +18,27 @@ function loadEnv() {
   }
 }
 
+// Same link rules as dashboard/src/lib/projects.ts.
+const FIGMA_IN_TEXT =
+  /figma\.com\/(?:design|file|proto)\/([0-9A-Za-z]{22,128})(?:\/[^\s?#]*)?(?:\?[^\s#]*?node-id=(\d+)(?:-|:|%3A)(\d+))?/gi;
+const LINEAR_TEAMS = ["DES", "BIZ"]; // keep in sync with dashboard/src/lib/projects.ts
+const LINEAR_IN_TEXT = new RegExp(`\\b((?:${LINEAR_TEAMS.join("|")})-\\d{1,6})\\b`, "gi");
+function linkIdsFromText(text) {
+  const out = [];
+  const add = (id) => out.includes(id) || out.push(id);
+  let rest = text;
+  for (const m of text.matchAll(FIGMA_IN_TEXT)) {
+    add(m[2] ? `FIG-${m[1]}-${m[2]}-${m[3]}` : `FIG-${m[1]}`);
+    rest = rest.replace(m[0], " ");
+  }
+  rest = rest.replace(/https?:\/\/\S+/g, " ").replace(/(?:~|\.{0,2})?\/[^\s]*/g, " ");
+  for (const m of rest.matchAll(LINEAR_IN_TEXT)) {
+    const id = m[1].toUpperCase();
+    add(id);
+  }
+  return out.slice(0, 12);
+}
+
 const clip = (s, n) => (typeof s === "string" && s ? s.replace(/\s+/g, " ").trim().slice(0, n) : undefined);
 
 async function main() {
@@ -40,6 +61,7 @@ async function main() {
     notificationType: h.notification_type,
     message: h.hook_event_name === "Notification" ? clip(h.message, 200) : h.hook_event_name === "StopFailure" ? clip(h.error ?? h.message, 200) : undefined,
     summary: ["SubagentStop", "Stop"].includes(h.hook_event_name) ? clip(h.last_assistant_message, 400) : undefined,
+    project: process.env.THT_PROJECT || undefined,
     ticket: process.env.THT_TICKET || undefined,
     queueId: process.env.THT_QUEUE_ID || undefined,
   };
@@ -47,8 +69,11 @@ async function main() {
   if (h.hook_event_name === "UserPromptSubmit" && typeof h.prompt === "string") {
     const cmd = h.prompt.match(/^\s*\/([a-z][a-z-]*)/);
     if (cmd) e.command = cmd[1];
-    const t = h.prompt.match(/\b([A-Za-z]{2,6}-\d{1,6})\b/);
-    if (t) e.ticket = t[1].toUpperCase();
+    const links = linkIdsFromText(h.prompt);
+    if (links.length) e.links = links;
+    // Older dashboards only read one ticket. Newer ones treat it as one more link.
+    const ticket = links.find((l) => !l.startsWith("FIG-"));
+    if (ticket) e.ticket = ticket;
   }
 
   await fetch(`${env.DASHBOARD_URL.replace(/\/$/, "")}/api/events`, {

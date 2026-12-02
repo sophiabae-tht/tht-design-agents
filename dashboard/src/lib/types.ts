@@ -41,12 +41,22 @@ export interface QueueItem {
   args?: string;
   status: "queued" | "launched" | "running" | "done" | "cancelled";
   createdAt: number;
+  /** Manual queue mode: Sophia pressed Start next for this item. */
+  released?: boolean;
+  /** Paused: keeps its place but is skipped until resumed. */
+  held?: boolean;
+  /** Filled in when the runner claims the item: the project's links as command arguments. */
+  links?: string[];
+  name?: string;
   launchedAt?: number;
   sessionId?: string;
 }
 
 export interface TicketSummary {
+  /** Project ID (P-xxxxxxxx), or NO_TICKET for sessions that never named a project. */
   id: string;
+  name: string;
+  links: ProjectLink[];
   updatedAt: number;
   status: SessionStatus | "queued" | "none";
   active: number;
@@ -75,6 +85,11 @@ export interface IncomingEvent {
   message?: string;
   summary?: string;
   command?: string;
+  /** Project ID from THT_PROJECT when the queue runner started the session. */
+  project?: string;
+  /** Linear tickets and Figma links found in the prompt, as link IDs. */
+  links?: string[];
+  /** Older hook versions sent a single ticket. Treated as a link. */
   ticket?: string;
   queueId?: string;
 }
@@ -82,18 +97,26 @@ export interface IncomingEvent {
 export const NO_TICKET = "NO-TICKET";
 
 /** Commands the dashboard may queue. Each takes a ticket ID. */
+/** `edits`: the step changes frames in the [SB] file, so only one such step runs per project at a time. */
 export const PIPELINE = [
-  { command: "intake", label: "Intake", agent: "intake" },
-  { command: "build", label: "Build", agent: "redesigner" },
-  { command: "review", label: "Review", agent: "compliance-reviewer" },
-  { command: "feedback", label: "Feedback", agent: "feedback" },
-  { command: "revise", label: "Revise", agent: "redesigner" },
-  { command: "adapt", label: "Adapt", agent: "adapter" },
-  { command: "close", label: "Close", agent: "librarian" },
+  { command: "intake", label: "Intake", agent: "intake", edits: false },
+  { command: "build", label: "Build", agent: "redesigner", edits: true },
+  { command: "review", label: "Review", agent: "compliance-reviewer", edits: false },
+  { command: "feedback", label: "Feedback", agent: "feedback", edits: false },
+  { command: "revise", label: "Revise", agent: "redesigner", edits: true },
+  { command: "adapt", label: "Adapt", agent: "adapter", edits: true },
+  { command: "close", label: "Close", agent: "librarian", edits: false },
 ] as const;
 
+export const EDITING_COMMANDS = new Set<string>(PIPELINE.filter((p) => p.edits).map((p) => p.command));
+export const DEFAULT_MAX_PARALLEL = 3;
+/** auto: start when a slot frees. manual: only after Start next. paused: start nothing. */
+export type QueueMode = "auto" | "manual" | "paused";
+
 export const QUEUEABLE = new Set<string>(PIPELINE.map((p) => p.command));
-export const TICKET_RE = /^[A-Z]{2,6}-\d{1,6}$/;
+export { isProjectId } from "./projects";
+import type { ProjectLink } from "./projects";
+export type { ProjectLink };
 export const ARGS_RE = /^[a-z][a-z ,-]{0,60}$/; // e.g. "postcard social" for /adapt
 export const ACTIVE_STATUSES: SessionStatus[] = ["starting", "running", "waiting"];
 export const STALE_MS = 30 * 60 * 1000;

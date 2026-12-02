@@ -103,7 +103,7 @@ h3 { font-size: 16px; line-height: 24px; font-weight: var(--w-mid); }
 .btn.ghost { background: transparent; border-color: transparent; color: var(--ink-2); }
 .btn.sm { padding: 4px 10px; border-radius: 10px; }
 
-input[type="text"], input[type="password"] {
+input[type="text"], input[type="password"], textarea {
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -137,6 +137,29 @@ input:focus-visible, .btn:focus-visible, .ticket:focus-visible { outline: 2px so
 .sideHead { display: flex; align-items: baseline; justify-content: space-between; }
 
 .addRow { display: flex; gap: 8px; }
+textarea { resize: vertical; min-height: 96px; font-size: 14px; line-height: 20px; }
+.queueBar { padding: 4px 0; }
+.segmented { display: inline-flex; padding: 3px; gap: 2px; border-radius: 12px; background: var(--bg-sunken); }
+.segmented button { border: 0; background: transparent; padding: 6px 12px; border-radius: 9px; font-size: 14px; line-height: 20px; font-weight: var(--w-mid); color: var(--text-weak); cursor: pointer; }
+.segmented button.on { background: var(--bg-raised); color: var(--text-strong); box-shadow: var(--shadow-raised); }
+.segmented button:focus-visible { outline: 2px solid var(--brand-mid); outline-offset: 1px; }
+.position.held { color: var(--amber); }
+.grow { flex: 1; }
+.toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; color: var(--text-weak); cursor: pointer; }
+.toggle input { width: 16px; height: 16px; accent-color: var(--brand); }
+.feed li.draggable { cursor: grab; border-radius: 10px; }
+.feed li.dragging { opacity: 0.45; }
+.feed li.dropTarget { box-shadow: inset 0 2px 0 var(--brand); background: var(--brand-weaker); }
+.grip { display: inline-block; width: 8px; height: 14px; margin-right: 8px; vertical-align: -2px;
+  background-image: radial-gradient(circle, var(--text-weaker) 1.2px, transparent 1.3px); background-size: 4px 4px; }
+.position { font-size: 11px; line-height: 14px; font-weight: var(--w-mid); letter-spacing: 0.3px; text-transform: uppercase; color: var(--text-brand); min-width: 44px; }
+.newProject { display: flex; flex-direction: column; gap: 8px; }
+.links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.linkChip { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-raised); }
+.linkChip a { font-size: 16px; line-height: 24px; font-weight: var(--w-mid); color: var(--text-strong); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linkChip a:hover { color: var(--text-brand); text-decoration: underline; }
+.linkKind { font-size: 11px; line-height: 14px; font-weight: var(--w-mid); letter-spacing: 0.3px; text-transform: uppercase; padding: 3px 8px; border-radius: 99px; background: var(--brand-weaker); color: var(--text-brand); }
+.linkKind.figma { background: #f3eefe; color: #6b3fd6; }
 .tickets { overflow: auto; display: flex; flex-direction: column; gap: 4px; margin: 0 -6px; padding: 0 6px; }
 .ticket {
   display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 10px;

@@ -41,6 +41,15 @@ Design agents for Thrive client collateral. This repo holds the agents' instruct
 - `dashboard/` is app code. Collateral agents never read, edit, or run it; only work on it when Sophia asks for dashboard changes.
 - Never commit, push, or deploy. Sophia does that herself.
 
+## Project inputs
+
+A project is a set of links: any number of Linear tickets (DES-123) and Figma links (frames or files). Commands get all of them, for example `/build DES-123 https://www.figma.com/design/…?node-id=695-83`.
+
+- **Linear ticket(s):** the request, requester, client, due date, and comments. Look up related Slack threads by ticket ID.
+- **Figma link(s):** the frames to work on or from. A link with `node-id` is a specific frame; without it, ask which frame.
+- **Figma only, no ticket:** work from the frames and Sophia's notes. Skip Linear entirely. Ask Sophia for anything a ticket would normally give (client, audience, due date, required language) instead of guessing.
+- **Several links:** treat them as one piece of work. Say which frame each finding or change belongs to.
+
 ## Approvals
 
 Runs freely: reading Linear, Slack, Notion, and Figma; building drafts in the [SB] file; audits and compliance checks; graphic and brand explorations in the [SB] file.
