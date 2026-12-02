@@ -1,0 +1,11 @@
+{
+  "name": "tht-design-agents",
+  "private": true,
+  "description": "Design agents for Thrive client collateral, plus the status dashboard in dashboard/",
+  "scripts": {
+    "dev": "npm --prefix dashboard run dev",
+    "build": "npm --prefix dashboard run build",
+    "lint": "npm --prefix dashboard run lint",
+    "setup": "npm --prefix dashboard ci"
+  }
+}

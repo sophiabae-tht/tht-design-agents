@@ -31,7 +31,7 @@ Turn on the claude.ai connectors for **Linear, Notion, Figma and Slack** (claude
 - **Reporting:** hooks in `.claude/settings.json` run `.claude/hooks/report-event.sh` and send a short status event for each session (session, agent, tool name, ticket; never prompts or tool inputs).
 - **Queue:** `scripts/queue-runner.mjs` runs on your Mac as a login job (`com.tht.agent-queue-runner`) and opens each queued command as a cmux workspace (or Terminal), up to 3 at once and one per ticket. Log: `~/Library/Logs/tht-queue-runner.log`.
 - **Secrets:** `~/.config/tht-agent-dashboard/env`, never committed.
-- **Run it locally:** `cd dashboard && npm run dev:local`, then open http://localhost:3000.
+- **Run it locally:** `npm run dev` from the repo root (first time: `npm run setup`), then open http://localhost:3000. It loads your secrets from `~/.config/tht-agent-dashboard/env`.
 - **Deploys:** Vercel project `tht-design-agents` (THT team), Root Directory `dashboard`.
 
 ## Status

@@ -8,4 +8,4 @@ Live status of the tht-design-agents agents by Linear ticket, plus a queue your 
 - **Storage:** Upstash Redis via the Vercel Marketplace (`KV_REST_API_*`).
 - **Type:** General Sans Variable on the Design Library desktop scale (Typography page `467:384`).
 
-Local secrets live in `~/.config/tht-agent-dashboard/env` (never committed). Run locally with `npm run dev:local`.
+Local secrets live in `~/.config/tht-agent-dashboard/env` (never committed). Run locally with `npm run dev` (here or from the repo root); it loads the secrets file automatically.

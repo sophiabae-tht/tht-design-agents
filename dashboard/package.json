@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "dev:local": "set -a && . \"$HOME/.config/tht-agent-dashboard/env\" && . ./.env.local && set +a && next dev",
+    "dev": "set -a; [ -f \"$HOME/.config/tht-agent-dashboard/env\" ] && . \"$HOME/.config/tht-agent-dashboard/env\"; [ -f ./.env.local ] && . ./.env.local; set +a; next dev",
+    "dev:local": "npm run dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
