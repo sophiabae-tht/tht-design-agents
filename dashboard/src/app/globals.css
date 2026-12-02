@@ -488,6 +488,11 @@ input::placeholder, textarea::placeholder { color: #6c7098; }
 .stepBody { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 4px; }
 .stepBody input { margin-top: 6px; max-width: 280px; }
 .stepSide { padding-top: 2px; }
+.stepTitle { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+.stepPick { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.stepPick input { width: 14px; height: 14px; margin: 0; accent-color: var(--brand); }
+.step.off .stepMarker, .step.off .stepTitle > .t-small { opacity: 0.45; }
+.pipeRunButtons { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .step.none .stepBody .t-small { color: var(--text-weak); }
 
 /* activity */

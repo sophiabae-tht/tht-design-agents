@@ -79,9 +79,9 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
   }
 
   // ---------- actions ----------
-  const queue = async (command: string) => {
+  const queue = async (command: string, extra?: string) => {
     if (!detailId) return;
-    const args = command === "adapt" ? adaptArgs.trim() || undefined : undefined;
+    const args = command === "adapt" ? adaptArgs.trim() || undefined : extra;
     if (await send("POST", "/api/queue", { ticket: detailId, command, args }))
       setToast({ text: `Queued /${command}${args ? ` ${args}` : ""} for ${nameOf(detailId)}` });
   };
@@ -145,6 +145,9 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
     const data = await send("POST", `/api/sessions/${encodeURIComponent(sessionId)}/move`, body);
     if (data) setToast({ text: `Moved to ${body.newName?.trim() ?? nameOf(data.project)}` });
   };
+  const setSteps = async (pid: string, steps: string[]) => {
+    if (await send("PATCH", `/api/projects/${pid}`, { steps })) setToast({ text: `/pipeline runs ${steps.length} step${steps.length === 1 ? "" : "s"} for this project` });
+  };
   const rename = async (pid: string) => {
     const name = window.prompt("Project name", nameOf(pid));
     if (name === null || !name.trim()) return;
@@ -174,6 +177,7 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
         onChangeWorkFile={changeWorkFile}
         onAddLinks={addLinks}
         onRemoveLink={removeLink}
+        onSetSteps={setSteps}
       />
     );
   else view = <Overview state={state} onOpen={choose} onSetMode={setMode} onStartNext={startNext} onSetOpenIn={setOpenIn} />;

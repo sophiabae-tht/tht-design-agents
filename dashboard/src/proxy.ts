@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE, cookieOk } from "@/lib/auth";
 
 // Machine endpoints check their own bearer token; everything else needs the sign-in cookie.
-const PUBLIC = ["/login", "/api/login", "/api/events", "/api/queue/claim"];
+const PUBLIC = ["/login", "/api/login", "/api/events", "/api/queue/claim", "/api/projects/steps"];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

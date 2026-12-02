@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowClockwise, Check, FigmaLogo, PencilRuler, PencilSimple, Plus, Queue as QueueIcon, Ticket, X } from "@phosphor-icons/react";
-import { PIPELINE, type ProjectLink, type Session, type TicketSummary } from "@/lib/types";
+import { ArrowClockwise, Check, Play, FigmaLogo, PencilRuler, PencilSimple, Plus, Queue as QueueIcon, Ticket, X } from "@phosphor-icons/react";
+import { FULL_COMMAND, PIPELINE, PIPELINE_COMMAND, PIPELINE_RUNS, type ProjectLink, type Session, type TicketSummary } from "@/lib/types";
 import { QueueList } from "./Queue";
 import SessionCard from "./SessionCard";
 import {
@@ -99,41 +99,93 @@ function PipelinePane({
   adaptArgs,
   setAdaptArgs,
   onQueue,
+  onSetSteps,
 }: {
   project?: TicketSummary;
   detail?: Detail;
   now: number;
   adaptArgs: string;
   setAdaptArgs: (v: string) => void;
-  onQueue: (command: string) => void;
+  onQueue: (command: string, args?: string) => void;
+  onSetSteps: (steps: string[]) => void;
 }) {
   const sessions = detail?.sessions ?? [];
   const queue = detail?.queue ?? [];
   const canQueue = !!project?.links.length;
   const steps = pipelineSteps(sessions, queue);
-  const doneCount = steps.filter((x) => x.st === "done").length;
+  // Steps /pipeline runs for this project. /full ignores the choice and runs them all.
+  const chosen = project?.steps?.length ? project.steps : PIPELINE.map((p) => p.command as string);
+  const allChosen = chosen.length === PIPELINE.length;
+  const toggle = (command: string, on: boolean) =>
+    onSetSteps(on ? PIPELINE.map((p) => p.command as string).filter((c) => c === command || chosen.includes(c)) : chosen.filter((c) => c !== command));
+  const doneCount = steps.filter((x) => x.st === "done" && chosen.includes(x.p.command)).length;
+  const formats = adaptArgs.trim().toLowerCase().replace(/[^a-z ,-]/g, "");
+  // Each run starts at its first step that hasn't run yet.
+  const argsFrom = (next: (typeof steps)[number] | undefined, first: string) =>
+    [next && next.p.command !== first ? `from ${next.p.command}` : "", formats].filter(Boolean).join(" ") || undefined;
+  const next = steps.find((x) => x.st === "none" && chosen.includes(x.p.command));
+  const nextAll = steps.find((x) => x.st === "none");
+  const runBusy = queue.some((q) => PIPELINE_RUNS.has(q.command) && (q.status === "queued" || q.status === "launched"));
   const queuedHere = queue.filter((q) => q.status === "queued");
-  const other = sessions.filter((s) => !PIPELINE.some((p) => p.command === s.command)).sort((a, b) => b.updatedAt - a.updatedAt);
+  const other = sessions.filter((s) => !(s.command && PIPELINE_RUNS.has(s.command)) && !PIPELINE.some((p) => p.command === s.command)).sort((a, b) => b.updatedAt - a.updatedAt);
 
   return (
     <section className="pane pipelinePane" aria-labelledby="pipelineTitle">
       <header className="paneHead">
         <div>
           <h2 id="pipelineTitle" className="t-h4">Pipeline</h2>
-          <p className="t-tiny c-weaker">{doneCount} of {PIPELINE.length} done</p>
+          <p className="t-tiny c-weaker">
+            {doneCount} of {chosen.length} {allChosen ? "done" : "chosen steps done"}
+          </p>
+        </div>
+        <div className="pipeRunButtons">
+          {!allChosen && nextAll ? (
+            <button
+              className="btn sm"
+              disabled={!canQueue || runBusy}
+              onClick={() => onQueue(FULL_COMMAND, argsFrom(nextAll, "intake"))}
+              title={`Queues /full${argsFrom(nextAll, "intake") ? ` ${argsFrom(nextAll, "intake")}` : ""}: every step, including the ones left out of this project's pipeline.`}
+            >
+              Run all steps
+            </button>
+          ) : null}
+          {next ? (
+            <button
+              className="btn sm primary"
+              disabled={!canQueue || runBusy}
+              onClick={() => onQueue(PIPELINE_COMMAND, argsFrom(next, chosen[0]))}
+              title={`Queues /pipeline${argsFrom(next, chosen[0]) ? ` ${argsFrom(next, chosen[0])}` : ""}: the checked steps in one session. It stops wherever you need to decide.`}
+            >
+              <Play size={14} weight="bold" />
+              {runBusy ? "Run queued" : next.p.command === chosen[0] ? "Run pipeline" : `Run from ${next.p.label}`}
+            </button>
+          ) : null}
         </div>
       </header>
-      <Progress value={doneCount / PIPELINE.length} />
+      <Progress value={chosen.length ? doneCount / chosen.length : 0} />
 
       <div className="scroll paneScroll">
         <ol className="steps">
           {steps.map(({ p, st, latest, q }, i) => {
             const agent = AGENT_TEAM.find((a) => a.type === p.agent);
+            const on = chosen.includes(p.command);
             return (
-              <li key={p.command} className={`step ${st}`}>
+              <li key={p.command} className={`step ${st} ${on ? "" : "off"}`}>
                 <span className="stepMarker" aria-hidden="true">{st === "done" ? <Check size={16} weight="bold" /> : st === "running" || st === "starting" || st === "waiting" ? "" : i + 1}</span>
                 <div className="stepBody">
-                  <span className="t-small c-strong">{p.label}</span>
+                  <span className="stepTitle">
+                    <span className="t-small c-strong">{p.label}</span>
+                    <label className="stepPick t-tiny c-weaker" title={on ? "Left out of /pipeline when unchecked. /full still runs it." : "Add to this project's /pipeline"}>
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        disabled={on && chosen.length === 1}
+                        onChange={(e) => toggle(p.command, e.target.checked)}
+                        aria-label={`Include ${p.label} in /pipeline`}
+                      />
+                      {on ? "In pipeline" : "Left out"}
+                    </label>
+                  </span>
                   <span className="t-tiny c-weaker">
                     {[agent && agent.name !== p.label ? agent.name : null, p.edits ? "Edits Figma" : null, latest ? ago(latest.updatedAt, now) : null]
                       .filter(Boolean)
@@ -211,17 +263,19 @@ export function ProjectView({
   onChangeWorkFile,
   onAddLinks,
   onRemoveLink,
+  onSetSteps,
 }: {
   project?: TicketSummary;
   detail?: Detail;
   now: number;
   adaptArgs: string;
   setAdaptArgs: (v: string) => void;
-  onQueue: (command: string) => void;
+  onQueue: (command: string, args?: string) => void;
   onRename: (pid: string) => void;
   onChangeWorkFile: (pid: string) => void;
   onAddLinks: (pid: string, links: string) => Promise<boolean>;
   onRemoveLink: (pid: string, link: ProjectLink) => void;
+  onSetSteps: (pid: string, steps: string[]) => void;
 }) {
   if (!project) {
     return (
@@ -253,7 +307,7 @@ export function ProjectView({
         onRemoveLink={onRemoveLink}
       />
       <div className="panes two wideLeft">
-        <PipelinePane project={project} detail={detail} now={now} adaptArgs={adaptArgs} setAdaptArgs={setAdaptArgs} onQueue={onQueue} />
+        <PipelinePane project={project} detail={detail} now={now} adaptArgs={adaptArgs} setAdaptArgs={setAdaptArgs} onQueue={onQueue} onSetSteps={(steps) => onSetSteps(project.id, steps)} />
         <ActivityPane detail={detail} />
       </div>
     </div>

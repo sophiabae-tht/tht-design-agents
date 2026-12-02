@@ -1,7 +1,7 @@
 "use client";
 
 import type { OpenIn, QueueItem, QueueMode, Session } from "@/lib/types";
-import { NO_TICKET } from "@/lib/types";
+import { NO_TICKET, PIPELINE, PIPELINE_RUNS } from "@/lib/types";
 import { ArrowRight, CheckCircle, Play, Plus, Rows, TerminalWindow, Tray, WarningCircle } from "@phosphor-icons/react";
 import { QueueList } from "./Queue";
 import {
@@ -15,6 +15,7 @@ import {
   agentStatus,
   ago,
   clock,
+  currentStep,
   pipelineSteps,
   statusOf,
   useName,
@@ -225,7 +226,10 @@ function TodayCard({ sessions, queue, now, onOpen }: { sessions: Session[]; queu
             const active = meta.tone === "running" || meta.tone === "waiting";
             const unfiled = s.ticket === NO_TICKET;
             const project = unfiled ? "Unfiled" : nameOf(s.ticket);
-            const label = s.command ? `/${s.command}` : primaryAgent(s)?.name ?? "Session";
+            const step = currentStep(s);
+            const label = s.command
+              ? `/${s.command}${PIPELINE_RUNS.has(s.command) && step ? ` · ${PIPELINE.find((p) => p.command === step)?.label ?? step}` : ""}`
+              : primaryAgent(s)?.name ?? "Session";
             const timing =
               meta.tone === "waiting"
                 ? `since ${clock(s.updatedAt)}`
@@ -245,7 +249,7 @@ function TodayCard({ sessions, queue, now, onOpen }: { sessions: Session[]; queu
                       <PipelineDots
                         sessions={sessions.filter((x) => x.ticket === s.ticket)}
                         queue={queue.filter((q) => q.ticket === s.ticket)}
-                        current={s.command}
+                        current={step}
                       />
                     )}
                   </span>

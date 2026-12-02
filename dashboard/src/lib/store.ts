@@ -6,6 +6,8 @@ import {
   EDITING_COMMANDS,
   NO_TICKET,
   OPEN_COMMAND,
+  PIPELINE,
+  PIPELINE_RUNS,
   QUEUEABLE,
   STALE_MS,
   type ActivityEvent,
@@ -80,8 +82,14 @@ interface ProjectRecord {
   links: string[];
   /** Figma link ID of the file the redesigner and adapter build in. Empty = the [SB] file. */
   workFile: string;
+  /** Pipeline steps /pipeline runs for this project, in pipeline order. Empty = every step. */
+  steps: string[];
   createdAt: number;
 }
+
+const STEP_IDS: string[] = PIPELINE.map((p) => p.command);
+/** A project's chosen steps, in pipeline order; every step when none are chosen. */
+export const resolveSteps = (steps: string[]) => (steps.length ? STEP_IDS.filter((s) => steps.includes(s)) : [...STEP_IDS]);
 
 function parseProject(raw: Record<string, unknown> | null): ProjectRecord | null {
   if (!raw || !raw.id) return null;
@@ -91,6 +99,7 @@ function parseProject(raw: Record<string, unknown> | null): ProjectRecord | null
     name: String(raw.name ?? ""),
     links: links.map(String),
     workFile: raw.workFile ? String(raw.workFile) : "",
+    steps: typeof raw.steps === "string" && raw.steps ? (JSON.parse(raw.steps) as string[]) : Array.isArray(raw.steps) ? (raw.steps as string[]).map(String) : [],
     createdAt: num(raw.createdAt),
   };
 }
@@ -101,7 +110,7 @@ async function getProject(pid: string): Promise<ProjectRecord | null> {
 
 async function saveProject(pr: ProjectRecord, newLinks: string[], dropLinks: string[] = []) {
   const p = redis().pipeline();
-  p.hset(K.project(pr.id), { id: pr.id, name: pr.name, links: JSON.stringify(pr.links), workFile: pr.workFile, createdAt: pr.createdAt });
+  p.hset(K.project(pr.id), { id: pr.id, name: pr.name, links: JSON.stringify(pr.links), workFile: pr.workFile, steps: JSON.stringify(pr.steps), createdAt: pr.createdAt });
   if (newLinks.length) p.hset(K.linkIndex, Object.fromEntries(newLinks.map((l) => [l, pr.id])));
   if (dropLinks.length) p.hdel(K.linkIndex, ...dropLinks);
   p.zadd(K.tickets, { score: Date.now(), member: pr.id });
@@ -138,7 +147,7 @@ async function resolveProject(e: IncomingEvent, current?: string): Promise<strin
     }
     return target;
   }
-  const pr: ProjectRecord = { id: newProjectId(), name: defaultProjectName(unowned), links: unowned, workFile: "", createdAt: Date.now() };
+  const pr: ProjectRecord = { id: newProjectId(), name: defaultProjectName(unowned), links: unowned, workFile: "", steps: [], createdAt: Date.now() };
   await saveProject(pr, unowned);
   return pr.id;
 }
@@ -439,6 +448,7 @@ export async function getState(selected?: string) {
       t.name = rec.name || defaultProjectName(rec.links);
       t.links = rec.links.map(describeLink);
       t.workFile = describeWorkFile(rec.workFile);
+      t.steps = resolveSteps(rec.steps);
     });
   }
 
@@ -503,7 +513,7 @@ export async function createProject(name: string | undefined, linksText: string,
   if (!links.length && !cleanName(name)) throw new Error("Give the project a name or at least one link");
   const workFile = workFileText?.trim() ? parseWorkFile(workFileText) : "";
   await assertUnowned(links);
-  const pr: ProjectRecord = { id: newProjectId(), name: cleanName(name) || defaultProjectName(links), links, workFile, createdAt: Date.now() };
+  const pr: ProjectRecord = { id: newProjectId(), name: cleanName(name) || defaultProjectName(links), links, workFile, steps: [], createdAt: Date.now() };
   await saveProject(pr, links);
   return pr.id;
 }
@@ -536,6 +546,25 @@ export function describeWorkFile(workFile: string) {
   const id = workFile || `FIG-${SB_FILE_KEY}`;
   const d = describeLink(id);
   return { ...d, isDefault: !workFile, isOfficial: id.startsWith(`FIG-${OFFICIAL_FILE_KEY}`) };
+}
+
+/** Choose which pipeline steps /pipeline runs for a project. /full still runs every step. */
+export async function setProjectSteps(pid: string, steps: unknown) {
+  const pr = await getProject(pid);
+  if (!pr) throw new Error("Project not found");
+  if (!Array.isArray(steps)) throw new Error("Pick at least one step");
+  const chosen = STEP_IDS.filter((s) => steps.includes(s));
+  if (!chosen.length) throw new Error("Pick at least one step");
+  await saveProject({ ...pr, steps: chosen.length === STEP_IDS.length ? [] : chosen }, []);
+}
+
+/** For /pipeline: the project (by ID, or by any of its links) and the steps chosen for it. */
+export async function lookupProjectSteps(pid: string | undefined, links: string[]) {
+  let id = pid && isProjectId(pid) ? pid : undefined;
+  if (!id) id = (await owners(links.filter(isLinkId).slice(0, MAX_LINKS))).find((o): o is string => !!o);
+  const pr = id ? await getProject(id) : null;
+  if (!pr) return null;
+  return { project: pr.id, name: pr.name, steps: resolveSteps(pr.steps), all: !pr.steps.length };
 }
 
 export async function renameProject(pid: string, name: string) {
@@ -583,7 +612,7 @@ export function validateCommand(ticket: string, command: string, args?: string) 
   if (!isProjectId(ticket)) throw new Error("Pick a project first");
   if (!QUEUEABLE.has(command)) throw new Error(`/${command} can't be queued from the dashboard`);
   if (args && !ARGS_RE.test(args)) throw new Error("Extra arguments may only be lowercase words, like: postcard social");
-  if (args && command !== "adapt") throw new Error("Only /adapt takes extra arguments");
+  if (args && command !== "adapt" && !PIPELINE_RUNS.has(command)) throw new Error("Only /adapt, /pipeline and /full take extra arguments");
 }
 
 export async function enqueue(ticket: string, command: string, args?: string): Promise<QueueItem> {

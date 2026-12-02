@@ -32,23 +32,69 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import type { ActivityEvent, OpenIn, ProjectLink, QueueItem, QueueMode, Session, TicketSummary } from "@/lib/types";
-import { PIPELINE } from "@/lib/types";
+import { PIPELINE, PIPELINE_RUNS } from "@/lib/types";
 
 // ---------- pipeline ----------
 
-/** One pipeline step's state for a project: queued/launched, the latest run's status, done, or none. */
-export function stepState(command: string, sessions: Session[], queue: QueueItem[]) {
-  const latest = sessions.filter((s) => s.command === command).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+// Which pipeline step each agent stands for inside a /pipeline or /full run. The redesigner is build the first time, revise after.
+const AGENT_STEP: Record<string, string> = {
+  intake: "intake",
+  "compliance-reviewer": "review",
+  feedback: "feedback",
+  adapter: "adapt",
+  exporter: "export",
+  marketer: "preflight",
+  librarian: "close",
+};
+
+interface StepEvent {
+  command: string;
+  st: string;
+  at: number;
+  session: Session;
+}
+
+const finished = (st: string) => (st === "idle" || st === "ended" ? "done" : st);
+
+/** Every step a project has run, oldest first: single-step sessions, plus the steps inside /pipeline sessions. */
+function stepEvents(sessions: Session[]): StepEvent[] {
+  const out: StepEvent[] = [];
+  for (const s of [...sessions].sort((a, b) => a.startedAt - b.startedAt)) {
+    if (s.command && PIPELINE_RUNS.has(s.command)) {
+      for (const a of [...s.agents].sort((x, y) => x.startedAt - y.startedAt)) {
+        const command = a.type === "redesigner" ? (out.some((e) => e.command === "build") ? "revise" : "build") : AGENT_STEP[a.type];
+        if (!command) continue;
+        // A running agent takes the session's live state (working, needs you, stalled).
+        const st = a.status === "failed" ? "failed" : a.status === "running" ? finished(statusOf(s)) : "done";
+        out.push({ command, st, at: a.endedAt ?? a.startedAt, session: s });
+      }
+    } else if (s.command && PIPELINE.some((p) => p.command === s.command)) {
+      out.push({ command: s.command, st: finished(statusOf(s)), at: s.updatedAt, session: s });
+    }
+  }
+  return out;
+}
+
+/** One pipeline step's state for a project: queued/launched, its latest run's status, done, or none. */
+function stepState(command: string, events: StepEvent[], queue: QueueItem[]) {
+  const last = events.filter((e) => e.command === command).sort((a, b) => b.at - a.at)[0];
+  const latest = last?.session;
   const q = queue.find((x) => x.command === command && (x.status === "queued" || x.status === "launched"));
   if (q) return { st: q.status === "queued" ? "queued" : "launched", latest, q };
-  if (!latest) return { st: "none", latest, q };
-  const s = statusOf(latest);
-  return { st: s === "idle" || s === "ended" ? "done" : s, latest, q };
+  if (!last) return { st: "none", latest, q };
+  return { st: last.st, latest, q };
 }
 
 /** Every pipeline step for one project's sessions and queue. */
 export function pipelineSteps(sessions: Session[], queue: QueueItem[]) {
-  return PIPELINE.map((p) => ({ p, ...stepState(p.command, sessions, queue) }));
+  const events = stepEvents(sessions);
+  return PIPELINE.map((p) => ({ p, ...stepState(p.command, events, queue) }));
+}
+
+/** The step a /pipeline or /full run is on now (its latest agent), or the session's own command. */
+export function currentStep(s: Session): string | undefined {
+  if (!s.command || !PIPELINE_RUNS.has(s.command)) return s.command;
+  return stepEvents([s]).at(-1)?.command;
 }
 
 // ---------- state ----------

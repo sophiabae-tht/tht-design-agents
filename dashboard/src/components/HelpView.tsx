@@ -40,6 +40,12 @@ export default function HelpView() {
             ))}
           </ol>
           <p className="t-tiny c-weaker">Usual order: intake → build → feedback → revise (repeat) → adapt → export → preflight → close.</p>
+          <p className="t-tiny c-weak">
+            <strong className="c-strong">All at once:</strong> <code className="tag">/pipeline DES-123</code>, or <strong className="c-strong">Run pipeline</strong> on a project page, runs the project&apos;s chosen steps in one session. It stops wherever you need to decide (the brief, the change list, formats, the send) and when reviewers haven&apos;t given feedback yet, then tells you how to resume, e.g. <code className="tag">/pipeline DES-123 from feedback</code>. Add <code className="tag">to export</code> to stop early.
+          </p>
+          <p className="t-tiny c-weak">
+            <strong className="c-strong">Choose the steps:</strong> on a project page, uncheck a step to leave it out of that project&apos;s <code className="tag">/pipeline</code>. <code className="tag">/full DES-123</code>, or <strong className="c-strong">Run all steps</strong>, runs every step regardless.
+          </p>
         </Panel>
 
         <Panel id="helpQueue" title="3. The queue" description="Queued steps open on your Mac, so you answer approvals there.">

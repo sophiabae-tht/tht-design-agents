@@ -22,6 +22,8 @@ Turn on the claude.ai connectors for **Linear, Notion, Figma and Slack** (claude
 | `/export [project links]` | Exporter checks size, bleed, resolution, color and build method, then exports print and digital files to `exports/` with a manifest. Sends nothing |
 | `/preflight [project links]` | Marketer's final release check: Go or No-go with a fix list. Sends nothing |
 | `/close [project links]` | Updates the Collateral Library; drafts the hand-off ping |
+| `/pipeline [project links] [from <step>] [to <step>] [formats]` | Runs the steps chosen for the project (checkboxes on its dashboard page; all of them by default) in one session, in order. Stops wherever you need to decide, and when reviewers haven't given feedback yet, then gives the command to resume. Every approval inside a step is still asked for |
+| `/full [project links] [from <step>] [to <step>] [formats]` | Same as `/pipeline`, but runs every step whatever is chosen for the project |
 | `/read [references + notes]` | Reader studies references (links or files in `references/inbox/`) for visual language or collateral, and saves a note to `references/notes/` |
 | `/graphic [brief or ticket]` | 2–3 visual directions in the [SB] file |
 | `/brand [topic]` | Design-system proposal with mockups |

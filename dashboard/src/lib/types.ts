@@ -59,6 +59,8 @@ export interface QueueItem {
 }
 
 export interface TicketSummary {
+  /** Steps /pipeline runs for this project, in pipeline order (every step unless Sophia narrowed it). */
+  steps?: string[];
   /** Project ID (P-xxxxxxxx), or NO_TICKET for sessions that never named a project. */
   id: string;
   name: string;
@@ -118,14 +120,20 @@ export const PIPELINE = [
   { command: "close", label: "Close", agent: "librarian", edits: false },
 ] as const;
 
-export const EDITING_COMMANDS = new Set<string>(PIPELINE.filter((p) => p.edits).map((p) => p.command));
+/** One command that runs a project's chosen steps in a single session, stopping at each decision. */
+export const PIPELINE_COMMAND = "pipeline";
+/** Same as /pipeline, but runs every step whatever is chosen for the project. */
+export const FULL_COMMAND = "full";
+/** Commands that run several pipeline steps in one session. */
+export const PIPELINE_RUNS = new Set<string>([PIPELINE_COMMAND, FULL_COMMAND]);
+export const EDITING_COMMANDS = new Set<string>([...PIPELINE.filter((p) => p.edits).map((p) => p.command), ...PIPELINE_RUNS]);
 export const DEFAULT_MAX_PARALLEL = 3;
 /** auto: start when a slot frees. manual: only after Start next. paused: start nothing. */
 export type QueueMode = "auto" | "manual" | "paused";
 /** Where the queue runner opens each queued step on Sophia's Mac. */
 export type OpenIn = "cmux" | "terminal";
 
-export const QUEUEABLE = new Set<string>(PIPELINE.map((p) => p.command));
+export const QUEUEABLE = new Set<string>([...PIPELINE.map((p) => p.command), ...PIPELINE_RUNS]);
 /** Queue command for a plain Claude Code session on a project that has no links yet. Only New project uses it. */
 export const OPEN_COMMAND = "open";
 export { isProjectId } from "./projects";

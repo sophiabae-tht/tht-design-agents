@@ -16,7 +16,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ALLOWED = new Set(["intake", "build", "review", "feedback", "revise", "adapt", "export", "preflight", "close", "open"]);
+const ALLOWED = new Set(["intake", "build", "review", "feedback", "revise", "adapt", "export", "preflight", "close", "pipeline", "full", "open"]);
 // "open" is a plain Claude Code session for a new project with no links yet: no prompt, just the project's env.
 const OPEN = "open";
 const PROJECT_RE = /^P-[a-z0-9]{8}$/;
