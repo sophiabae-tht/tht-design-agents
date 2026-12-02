@@ -240,8 +240,9 @@ export async function ingest(e: IncomingEvent): Promise<void> {
       break;
     case "PermissionRequest":
       setStatus("waiting");
-      upd.waitingReason = `Approve ${label ?? "a tool"}`;
-      activity = `Waiting on you: approve ${label ?? "a tool"}`;
+      // A background agent's prompt doesn't show in the main chat, so name the agent.
+      upd.waitingReason = `Approve ${label ?? "a tool"}${who}`;
+      activity = `Waiting on you: approve ${label ?? "a tool"}${who}`;
       break;
     case "Notification": {
       const t = e.notificationType ?? "";

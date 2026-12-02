@@ -52,8 +52,6 @@
       "Edit(/references/notes/**)"
     ],
     "ask": [
-      "mcp__claude_ai_Figma__use_figma",
-      "mcp__claude_ai_Figma__upload_assets",
       "mcp__claude_ai_Figma__create_new_file",
       "mcp__claude_ai_Figma__create_branch",
       "mcp__claude_ai_Figma__generate_image",
@@ -116,6 +114,16 @@
       }
     ],
     "PreToolUse": [
+      {
+        "matcher": "mcp__claude_ai_Figma__use_figma|mcp__claude_ai_Figma__upload_assets",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/figma-guard.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
       {
         "hooks": [
           {

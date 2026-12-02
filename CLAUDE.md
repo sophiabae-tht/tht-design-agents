@@ -61,7 +61,7 @@ Never in Linear: creating or editing issues, labels, or attachments. Suggest lab
 
 Ask Sophia first: Linear comments; any Slack message, reply, or Slack draft; Figma comment replies (draft them in chat); any edit to the official Marketing Collateral file; saving a new or changed client rule; adding to the Design Library or changing brand rules or skills; Notion writes (until the hub exists).
 
-The Figma write tool (`use_figma`) is always on ask, because it can edit either file. Before every call, state which file and which frame you're about to change. If it's not the [SB] file, stop.
+Figma writes (`use_figma`, `upload_assets`) in the [SB] Assets / Experimentations file run without asking. A guard hook (`.claude/hooks/figma-guard.mjs`) checks the file key on every call: any other file asks first, and the official Marketing Collateral file and the Design Library always ask. Before every call, still state which file and which frame you're about to change.
 
 ## Senior bar
 
