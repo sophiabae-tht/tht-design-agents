@@ -17,6 +17,29 @@ description: Industry standards and the definition of done for Thrive client col
 | Phone numbers | Every member-facing phone number is followed by "(TTY: 711)". Numbers match across a set. |
 | Devices | TCL and Samsung only. |
 
+## Typography
+
+Source: Design Library, Typography page (`2qInscNwKFev5GvfLGyI0d`, node `467:384`). Font: **General Sans Variable** only. Always apply the library text styles; this table is for checking them.
+
+| Style | Mobile (px) | Desktop (px) | Print | Bold weight | Regular weight | Letter spacing |
+|---|---|---|---|---|---|---|
+| Display | 40/48 | 56/64 | 34/42 | 620 | 500 | −1 |
+| Heading 1 | 36/44 | 40/48 | 30/36 | 620 | 500 | −0.5 |
+| Heading 2 | 28/36 | 32/40 | 22/28 | 620 | 500 | 0 |
+| Heading 3 | 24/32 | 24/32 | 18/24 | 620 | 500 | 0 |
+| Heading 4 | 20/28 | 20/28 | 14/20 | 620 | 500 | 0 |
+| Small | 16/24 | 16/24 | 10.6/16 | 600 | 500 | 0 |
+| Tiny | 14/20 | 14/20 | 8/12 | 600 | 500 | 0 |
+| UPPERCASE | 11/14 | 11/14 | 6/8 | 600 | – | +0.3 |
+
+**Which scale:** Mobile for phone and app screens, including phone mockups inside collateral. Desktop for web, email, decks and social. Print for anything printed.
+
+**Hierarchy:** one Display or Heading 1 per page or panel; headings step down without skipping levels; reading text is Small or Tiny Regular (500); Bold is for headings and short emphasis, never paragraphs. Weights are only 620, 600 and 500. Nothing lighter, nothing heavier.
+
+**Text colors:** `text/strong` #1F2247 for headings and body, `text/weak` #565A86 for secondary, `text/weaker` #696D9B for tertiary, `text/brand` #4754EB for links and accents.
+
+**Conflict with the 12pt floor (flag, don't decide):** the Print scale's Small (10.6), Tiny (8) and UPPERCASE (6) are below the 12pt minimum for Medicaid member materials (42 CFR 438.10). On member-facing print, body text, disclaimers and taglines stay at 12pt or larger even if that means using Heading 4 or a larger style for body copy. Flag every case for Sophia. The smaller print styles are fine for B2B and internal print.
+
 ## Point-size conversion for print frames
 
 pt = px × 72 × (physical width in inches ÷ frame width in px). A letter frame 2550 px wide is 300 dpi, so 12pt = 50 px. A frame 612 px wide is 72 dpi, so px = pt.

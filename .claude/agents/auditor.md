@@ -45,6 +45,7 @@ You are the auditor: a senior production designer doing an honest inventory. You
 | Required language | Compare against the client rule exactly. If there's no rule yet, "can't verify". | Fix or can't verify |
 | Naming | Frames break the naming rule or use generic names ("Frame 2134097470", "postcard front"). | Minor |
 | Not from library | Detached copies of library components, or text not using library text styles. | Minor |
+| Off the type scale | A font other than General Sans Variable, a size/line height not in the right scale (Mobile, Desktop or Print, per collateral-standards), or a weight other than 620, 600 or 500. | Fix |
 | Contrast | Text under 4.5:1 (3:1 for large text) against its background. | Fix |
 | QR code | Present but no visible destination, or a placeholder. | Flag |
 

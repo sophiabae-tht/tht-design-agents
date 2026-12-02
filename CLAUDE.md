@@ -28,7 +28,8 @@ Design agents for Thrive client collateral. This repo holds only instructions an
 - Library conventions: Title Case for files and pages; camelCase for components, component properties, tokens, layers, and Lottie files; library versions dated YYMMDD-XX. No generic names ("Frame 123", "postcard front").
 - The Design Library is the source of truth. Use components from its ✅ Ready to Build section and its color and type variables. WIP pages are unapproved (reference only, labeled (proposed)). Archive pages are never used.
 - Periwinkle Hour (periwinkle-visuals skill) is experimental. Use it only in explorations and brand proposals, label anything from it (proposed), and never cite it as an approved rule.
-- If General Sans won't load, use Hanken Grotesk as a stand-in and say so.
+- Typography: General Sans Variable only, for everything. If it isn't available in Figma, stop and tell Sophia instead of substituting another font.
+- Type scale and hierarchy follow the Design Library Typography page (`2qInscNwKFev5GvfLGyI0d`, node `467:384`): Mobile scale for phone and app screens, Desktop for web, email, decks and social, Print for print. Use the library text styles (Display, Heading 1–4, Small, Tiny, UPPERCASE in Bold or Regular), never raw sizes or weights. Full table in the `collateral-standards` skill.
 - Print: use the print-safe equivalents from the Thrive Print-Safe Colors page, never the web hex. If a library color has no print-safe equivalent, flag it; don't invent one.
 - Client rules (Notion Client Rules) override Thrive defaults. Required language goes in exactly as approved, character for character.
 - Show current devices only: TCL and Samsung.
