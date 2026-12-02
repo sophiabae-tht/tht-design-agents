@@ -1,0 +1,75 @@
+"use client";
+
+import type { Session } from "@/lib/types";
+import { Dot, Pill, ago, clock, statusOf, useName } from "./shared";
+
+const AGENTS_SHOWN = 3;
+
+/** One Claude Code session: what it's doing, which agents ran, and what it's waiting on. */
+export default function SessionCard({
+  s,
+  now,
+  showProject,
+  onOpen,
+}: {
+  s: Session;
+  now: number;
+  showProject?: boolean;
+  onOpen?: (id: string) => void;
+}) {
+  const nameOf = useName();
+  const st = statusOf(s);
+  const active = st === "running" || st === "waiting";
+  // Only named agents (auditor, redesigner…). Unnamed helpers the app runs in the background are noise.
+  const agents = s.agents.filter((a) => a.type && a.type !== "agent");
+  const shown = agents.slice(-AGENTS_SHOWN);
+  const hidden = agents.length - shown.length;
+
+  return (
+    <article className={`card ${st === "waiting" ? "waiting" : ""}`}>
+      <header className="cardHead">
+        <div className="cardTitle">
+          {showProject ? (
+            <button className="btn xs truncate" onClick={() => onOpen?.(s.ticket)}>{nameOf(s.ticket)}</button>
+          ) : null}
+          <h3 className="t-small c-strong">{s.command ? `/${s.command}` : "Session"}</h3>
+        </div>
+        <Pill status={st} />
+      </header>
+
+      {s.waitingReason && st === "waiting" ? (
+        <p className="callout t-tiny">{s.waitingReason} · in cmux</p>
+      ) : null}
+
+      {s.tool && active ? (
+        <p className="t-tiny c-weak">
+          {s.agent ? `${s.agent} · ` : ""}using <code className="tag">{s.tool}</code>
+        </p>
+      ) : null}
+
+      {s.summary && !active ? <p className="t-tiny c-weak clamp2">{s.summary}</p> : null}
+
+      {shown.length ? (
+        <ul className="agents">
+          {hidden > 0 ? <li className="t-tiny c-weaker">+{hidden} earlier</li> : null}
+          {shown.map((a) => (
+            <li key={a.id}>
+              <div className="runRow">
+                <Dot status={a.status === "running" ? "running" : a.status === "failed" ? "failed" : "idle"} />
+                <span className="t-tiny c-strong">{a.type}</span>
+                <span className="t-tiny c-weaker">
+                  {a.status === "running" ? (a.tool ? `using ${a.tool}` : "working") : `finished ${a.endedAt ? ago(a.endedAt, now) : ""}`}
+                </span>
+              </div>
+              {a.summary && a.status !== "running" ? <p className="agentSummary t-tiny c-weak clamp2">{a.summary}</p> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <footer className="t-tiny c-weaker">
+        Started {clock(s.startedAt)} · updated {ago(s.updatedAt, now)}
+      </footer>
+    </article>
+  );
+}

@@ -1,0 +1,415 @@
+"use client";
+
+/**
+ * Shared pieces for every dashboard view: the state shape, formatting helpers,
+ * contexts, and small UI building blocks (Panel, Pill, Dot, Empty, SummaryCard).
+ * Text uses the Design Library type scale through the t-* classes in globals.css.
+ */
+import { createContext, useContext } from "react";
+import {
+  ArrowRight,
+  BookOpenText,
+  Books,
+  ChatCircleDots,
+  Check,
+  ClipboardText,
+  ListMagnifyingGlass,
+  Megaphone,
+  Palette,
+  PencilRuler,
+  ShieldCheck,
+  Sparkle,
+  Swap,
+  WarningCircle,
+  X,
+  Circle,
+  CircleDashed,
+  Clock,
+  Hourglass,
+  Lightning,
+  XCircle,
+  type Icon,
+} from "@phosphor-icons/react";
+import type { ActivityEvent, OpenIn, ProjectLink, QueueItem, QueueMode, Session, TicketSummary } from "@/lib/types";
+
+// ---------- state ----------
+
+export interface DashboardState {
+  now: number;
+  tickets: TicketSummary[];
+  needsYou: Session[];
+  recent: Session[];
+  runningCount: number;
+  queueRunningCount: number;
+  maxParallel: number;
+  queueMode: QueueMode;
+  openIn: OpenIn;
+  queued: QueueItem[];
+  detail?: { id: string; sessions: Session[]; events: ActivityEvent[]; queue: QueueItem[] };
+}
+
+/** Pseudo-selections for views that aren't projects. */
+export const NEW_PROJECT = "__new";
+export const AGENTS_VIEW = "__agents";
+
+// ---------- the agent team ----------
+
+export interface AgentInfo {
+  type: string;
+  name: string;
+  role: string;
+  /** Avatar tint, from the periwinkle family plus a few support hues. */
+  tone: "brand" | "sky" | "mint" | "amber" | "violet" | "rose" | "slate";
+  /** Phosphor icon, rendered bold. */
+  icon: Icon;
+  /** One plain sentence on what the agent does. */
+  does: string;
+  /** Commands that call it. */
+  commands: string[];
+}
+
+export const AGENT_TEAM: AgentInfo[] = [
+  {
+    type: "intake", name: "Intake", role: "Turns requests into briefs", tone: "brand", icon: ClipboardText,
+    does: "Reads the ticket, Slack thread and frames, then writes a brief and flags what's missing.", commands: ["/intake"],
+  },
+  {
+    type: "redesigner", name: "Redesigner", role: "Builds and revises in [SB]", tone: "violet", icon: PencilRuler,
+    does: "Rebuilds pieces in the v4 templates in the [SB] file, always as a new version.", commands: ["/build", "/revise"],
+  },
+  {
+    type: "compliance-reviewer", name: "Compliance", role: "Checks client rules", tone: "mint", icon: ShieldCheck,
+    does: "Checks a frame against client rules, accessibility and print specs. Never edits.", commands: ["/review", "/build"],
+  },
+  {
+    type: "feedback", name: "Feedback", role: "Gathers comments into one list", tone: "amber", icon: ChatCircleDots,
+    does: "Collects Figma, Linear and Slack comments into one change list for you to approve.", commands: ["/feedback"],
+  },
+  {
+    type: "adapter", name: "Adapter", role: "Makes sibling formats", tone: "sky", icon: Swap,
+    does: "Turns an approved piece into other formats, like flyer to postcard or social.", commands: ["/adapt"],
+  },
+  {
+    type: "marketer", name: "Marketer", role: "Final check before release", tone: "rose", icon: Megaphone,
+    does: "Checks sign-offs, specs, links and copy, then says Go or No-go. Never sends or publishes.", commands: ["/preflight"],
+  },
+  {
+    type: "librarian", name: "Librarian", role: "Keeps the Collateral Library", tone: "slate", icon: Books,
+    does: "Updates the Collateral Library in Notion when a project is done and flags duplicates.", commands: ["/close"],
+  },
+  {
+    type: "auditor", name: "Auditor", role: "Inventories Figma pages", tone: "rose", icon: ListMagnifyingGlass,
+    does: "Lists every piece on a Marketing Collateral page and ranks what's outdated.", commands: ["/audit"],
+  },
+  {
+    type: "reader", name: "Reader", role: "Studies references", tone: "sky", icon: BookOpenText,
+    does: "Studies references and writes down what works and how to use it at Thrive.", commands: ["/read"],
+  },
+  {
+    type: "graphic-designer", name: "Graphic designer", role: "Explores visual directions", tone: "violet", icon: Palette,
+    does: "Explores 2–3 visual directions in the [SB] file, including generative graphics.", commands: ["/graphic"],
+  },
+  {
+    type: "brand-designer", name: "Brand designer", role: "Proposes system changes", tone: "brand", icon: Sparkle,
+    does: "Proposes design-system extensions with mockups. Never edits the library directly.", commands: ["/brand"],
+  },
+];
+
+const ICON_SIZE = { sm: 16, md: 22, lg: 28 } as const;
+
+/** Rounded tile with a bold Phosphor icon, or short text (project initials). */
+export function Avatar({
+  tone,
+  icon: IconCmp,
+  glyph,
+  size = "md",
+}: {
+  tone: AgentInfo["tone"];
+  icon?: Icon;
+  glyph?: string;
+  size?: "sm" | "md" | "lg";
+}) {
+  return (
+    <span className={`avatar ${tone} ${size}`} aria-hidden="true">
+      {IconCmp ? <IconCmp size={ICON_SIZE[size]} weight="bold" /> : glyph}
+    </span>
+  );
+}
+
+export function Progress({ value, tone = "brand" }: { value: number; tone?: "brand" | "amber" | "mint" }) {
+  const pct = Math.max(0, Math.min(100, Math.round(value * 100)));
+  return (
+    <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+      <span className={tone} style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+export function StatTile({ value, label, dot }: { value: number | string; label: string; dot?: string }) {
+  return (
+    <div className={`statTile ${dot ?? ""}`}>
+      <span className="t-h3">{value}</span>
+      <span className="t-tiny c-weaker">
+        {dot ? <span className={`dot ${dot}`} aria-hidden="true" /> : null}
+        {label}
+      </span>
+    </div>
+  );
+}
+
+export interface AgentState {
+  state: "none" | "idle" | "running" | "waiting";
+  rank: number;
+  runsToday: number;
+  session?: Session;
+  at?: number;
+  tool?: string;
+  summary?: string;
+}
+
+/** Where an agent is right now, from the sessions it appears in. */
+export function agentStatus(agent: AgentInfo, sessions: Session[], now: number): AgentState {
+  let latest: { session: Session; at: number; running: boolean; tool?: string; summary?: string } | null = null;
+  let runsToday = 0;
+  const midnight = new Date(now).setHours(0, 0, 0, 0);
+  for (const s of sessions) {
+    for (const a of s.agents) {
+      if (a.type !== agent.type) continue;
+      if ((a.endedAt ?? s.updatedAt) >= midnight) runsToday++;
+      const running = a.status === "running" && !s.stale && (s.status === "running" || s.status === "waiting");
+      const at = a.endedAt ?? s.updatedAt;
+      if (!latest || running || (!latest.running && at > latest.at)) latest = { session: s, at, running, tool: a.tool, summary: a.summary };
+    }
+  }
+  if (!latest) return { state: "none", rank: 0, runsToday };
+  const base = { session: latest.session, at: latest.at, tool: latest.tool, summary: latest.summary, runsToday };
+  if (latest.running && latest.session.status === "waiting") return { ...base, state: "waiting", rank: 3 };
+  if (latest.running) return { ...base, state: "running", rank: 2 };
+  return { ...base, state: "idle", rank: 1 };
+}
+
+// ---------- formatting ----------
+
+export const STATUS_LABEL: Record<string, string> = {
+  starting: "Starting",
+  running: "Working",
+  waiting: "Needs you",
+  idle: "Done",
+  done: "Done",
+  ended: "Done",
+  failed: "Failed",
+  queued: "Queued",
+  launched: "Starting",
+  stale: "Stalled",
+  none: "Not started",
+};
+
+export const MODE_TEXT: Record<QueueMode, string> = {
+  auto: "Starts when a slot frees.",
+  manual: "Waits for Start next.",
+  paused: "Nothing new starts.",
+};
+
+export function ago(ts: number, now: number) {
+  const s = Math.max(0, Math.round((now - ts) / 1000));
+  if (s < 60) return `${s}s ago`;
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m}m ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.round(h / 24)}d ago`;
+}
+
+export function clock(ts: number) {
+  return new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+export function statusOf(s: Session) {
+  return s.stale ? "stale" : s.status;
+}
+
+export function linkSummary(links: ProjectLink[]) {
+  if (!links.length) return "No links yet";
+  const tickets = links.filter((l) => l.kind === "linear").map((l) => l.label);
+  const figma = links.filter((l) => l.kind === "figma").length;
+  const ticketText = tickets.slice(0, 2).join(", ") + (tickets.length > 2 ? ` +${tickets.length - 2}` : "");
+  const figmaText = figma ? `${figma} Figma ${figma === 1 ? "link" : "links"}` : "";
+  return [ticketText, figmaText].filter(Boolean).join(" · ");
+}
+
+// ---------- contexts ----------
+
+/** Project ID → display name, so every component shows the same names. */
+export const NamesContext = createContext<(id: string) => string>((id) => id);
+export const useName = () => useContext(NamesContext);
+
+export interface QueueControls {
+  order: string[];
+  mode: QueueMode;
+  onMove: (id: string, to: "up" | "down" | "top" | "index", index?: number) => void;
+  onHold: (id: string, held: boolean) => void;
+  onCancel: (id: string) => void;
+}
+export const QueueContext = createContext<QueueControls>({
+  order: [],
+  mode: "auto",
+  onMove: () => {},
+  onHold: () => {},
+  onCancel: () => {},
+});
+export const useQueue = () => useContext(QueueContext);
+
+// ---------- UI building blocks ----------
+
+/** One icon per status, so state reads at a glance (and not by color alone). */
+export const STATUS_ICON: Record<string, Icon> = {
+  waiting: WarningCircle,
+  failed: XCircle,
+  running: Lightning,
+  starting: Lightning,
+  queued: Clock,
+  launched: Clock,
+  idle: Check,
+  done: Check,
+  ended: Check,
+  stale: Hourglass,
+  none: CircleDashed,
+};
+
+export function Pill({ status, label, compact }: { status: string; label?: string; compact?: boolean }) {
+  const StatusIcon = STATUS_ICON[status] ?? Circle;
+  const text = label ?? STATUS_LABEL[status] ?? status;
+  return (
+    <span className={`pill ${status} ${compact ? "compact" : ""}`} title={compact ? text : undefined}>
+      <StatusIcon size={14} weight="bold" aria-hidden="true" />
+      {compact ? <span className="srOnly">{text}</span> : text}
+    </span>
+  );
+}
+
+export function Dot({ status }: { status: string }) {
+  return <span className={`dot ${status}`} aria-hidden="true" />;
+}
+
+/** A titled section. Title is Heading 4; the description sits under it in Tiny. */
+export function Panel({
+  id,
+  title,
+  description,
+  actions,
+  children,
+  className = "",
+}: {
+  id: string;
+  title: string;
+  description?: React.ReactNode;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={`panel ${className}`} aria-labelledby={id}>
+      <header className="panelHead">
+        <div className="panelTitle">
+          <h2 id={id} className="t-h4">{title}</h2>
+          {description ? <p className="t-tiny c-weaker">{description}</p> : null}
+        </div>
+        {actions ? <div className="panelActions">{actions}</div> : null}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+export function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="empty t-tiny c-weaker">{children}</p>;
+}
+
+export function SummaryCard({
+  label,
+  value,
+  hint,
+  tone,
+}: {
+  label: string;
+  value: number;
+  hint: string;
+  tone?: "alert" | "brand";
+}) {
+  return (
+    <div className={`summaryCard ${tone ?? ""}`}>
+      <span className="t-upper c-weaker">{label}</span>
+      <span className="t-h2 summaryValue">{value}</span>
+      <span className="t-tiny c-weak">{hint}</span>
+    </div>
+  );
+}
+
+export function PageHeader({
+  crumbs,
+  title,
+  meta,
+  actions,
+}: {
+  crumbs: string[];
+  title: string;
+  meta?: React.ReactNode;
+  actions?: React.ReactNode;
+}) {
+  return (
+    <header className="pageHeader">
+      <div className="pageTitle">
+        <p className="crumbs t-tiny c-weaker">{crumbs.join("  ›  ")}</p>
+        <h1 className="t-h1">{title}</h1>
+        {meta ? <div className="pageMeta t-tiny c-weak">{meta}</div> : null}
+      </div>
+      {actions ? <div className="pageActions">{actions}</div> : null}
+    </header>
+  );
+}
+
+function eventIcon(e: ActivityEvent): { tone: AgentInfo["tone"]; icon: Icon } {
+  if (e.text.startsWith("Waiting on you")) return { tone: "amber", icon: WarningCircle };
+  if (e.kind === "SubagentStart" || e.kind === "SubagentStop") {
+    const a = AGENT_TEAM.find((x) => x.type === e.agent);
+    if (a) return { tone: a.tone, icon: a.icon };
+  }
+  if (e.kind === "UserPromptSubmit") return { tone: "brand", icon: ArrowRight };
+  if (e.kind === "StopFailure") return { tone: "rose", icon: X };
+  if (e.kind === "Stop" || e.kind === "SessionEnd") return { tone: "mint", icon: Check };
+  return { tone: "slate", icon: Circle };
+}
+
+export function ActivityList({ events }: { events: ActivityEvent[] }) {
+  if (!events.length) return <Empty>No activity yet.</Empty>;
+  // Collapse back-to-back repeats ("New instruction" ×6) into one row.
+  const rows: { e: ActivityEvent; count: number; oldest: number }[] = [];
+  for (const e of events) {
+    const last = rows.at(-1);
+    if (last && last.e.text === e.text) {
+      last.count++;
+      last.oldest = e.ts;
+    } else rows.push({ e, count: 1, oldest: e.ts });
+  }
+  return (
+    <ul className="activity">
+      {rows.map(({ e, count, oldest }, i) => {
+        const icon = eventIcon(e);
+        return (
+          <li key={`${e.ts}-${i}`} className={i === 0 ? "latest" : ""}>
+            <Avatar tone={icon.tone} icon={icon.icon} size="sm" />
+            <span className="activityText">
+              <span className="t-tiny c-strong">
+                {e.text}
+                {count > 1 ? <span className="c-weaker"> ×{count}</span> : null}
+              </span>
+              <time className="t-tiny c-weaker" dateTime={new Date(e.ts).toISOString()}>
+                {count > 1 ? `${clock(oldest)} – ${clock(e.ts)}` : clock(e.ts)}
+              </time>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

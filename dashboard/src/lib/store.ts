@@ -13,17 +13,21 @@ import {
   type QueueItem,
   type Session,
   type SessionStatus,
+  type OpenIn,
   type QueueMode,
   type TicketSummary,
 } from "./types";
 import {
   MAX_LINKS,
+  OFFICIAL_FILE_KEY,
+  SB_FILE_KEY,
   defaultProjectName,
   describeLink,
   isLinkId,
   isProjectId,
   newProjectId,
   parseLinkInput,
+  parseWorkFile,
 } from "./projects";
 
 const K = {
@@ -43,6 +47,8 @@ const K = {
   maxParallel: "cfg:maxParallel",
   /** QueueMode: "auto" (default), "manual" (only after Start next) or "paused" (nothing starts). */
   queueMode: "cfg:queueMode",
+  /** "cmux" (default) or "terminal". */
+  openIn: "cfg:openIn",
 };
 
 const str = (v: unknown) => (v === undefined || v === null ? undefined : String(v));
@@ -54,7 +60,9 @@ export function toolLabel(tool?: string): string | undefined {
   if (!tool.startsWith("mcp__")) return tool;
   const parts = tool.split("__");
   const server = (parts[1] ?? "").replace(/^claude_ai_/, "").replace(/_/g, " ");
-  return `${server}: ${parts.slice(2).join("__")}`;
+  // "notion-update-page" → "update page"; "get_screenshot" → "get screenshot"
+  const name = parts.slice(2).join(" ").replace(new RegExp(`^${server.split(" ")[0]}[-_]`, "i"), "").replace(/[-_]+/g, " ");
+  return `${server}: ${name}`;
 }
 
 function clip(s: string | undefined, n: number) {
@@ -69,13 +77,21 @@ interface ProjectRecord {
   id: string;
   name: string;
   links: string[];
+  /** Figma link ID of the file the redesigner and adapter build in. Empty = the [SB] file. */
+  workFile: string;
   createdAt: number;
 }
 
 function parseProject(raw: Record<string, unknown> | null): ProjectRecord | null {
   if (!raw || !raw.id) return null;
   const links = typeof raw.links === "string" ? (JSON.parse(raw.links) as string[]) : ((raw.links as string[]) ?? []);
-  return { id: String(raw.id), name: String(raw.name ?? ""), links: links.map(String), createdAt: num(raw.createdAt) };
+  return {
+    id: String(raw.id),
+    name: String(raw.name ?? ""),
+    links: links.map(String),
+    workFile: raw.workFile ? String(raw.workFile) : "",
+    createdAt: num(raw.createdAt),
+  };
 }
 
 async function getProject(pid: string): Promise<ProjectRecord | null> {
@@ -84,7 +100,7 @@ async function getProject(pid: string): Promise<ProjectRecord | null> {
 
 async function saveProject(pr: ProjectRecord, newLinks: string[], dropLinks: string[] = []) {
   const p = redis().pipeline();
-  p.hset(K.project(pr.id), { id: pr.id, name: pr.name, links: JSON.stringify(pr.links), createdAt: pr.createdAt });
+  p.hset(K.project(pr.id), { id: pr.id, name: pr.name, links: JSON.stringify(pr.links), workFile: pr.workFile, createdAt: pr.createdAt });
   if (newLinks.length) p.hset(K.linkIndex, Object.fromEntries(newLinks.map((l) => [l, pr.id])));
   if (dropLinks.length) p.hdel(K.linkIndex, ...dropLinks);
   p.zadd(K.tickets, { score: Date.now(), member: pr.id });
@@ -121,7 +137,7 @@ async function resolveProject(e: IncomingEvent, current?: string): Promise<strin
     }
     return target;
   }
-  const pr: ProjectRecord = { id: newProjectId(), name: defaultProjectName(unowned), links: unowned, createdAt: Date.now() };
+  const pr: ProjectRecord = { id: newProjectId(), name: defaultProjectName(unowned), links: unowned, workFile: "", createdAt: Date.now() };
   await saveProject(pr, unowned);
   return pr.id;
 }
@@ -156,6 +172,9 @@ export async function ingest(e: IncomingEvent): Promise<void> {
   const label = toolLabel(e.tool);
   let activity: string | undefined;
   let agentUpdate: AgentRun | undefined;
+
+  // The desktop app runs unnamed helper agents (session titles etc.). Only track named agents.
+  const namedAgent = !!e.agentType && e.agentType !== "agent";
 
   switch (e.event) {
     case "SessionStart":
@@ -198,14 +217,14 @@ export async function ingest(e: IncomingEvent): Promise<void> {
       break;
     }
     case "SubagentStart":
-      if (e.agentId) {
+      if (e.agentId && namedAgent) {
         agentUpdate = { id: e.agentId, type: e.agentType ?? "agent", status: "running", startedAt: now };
         upd.agent = e.agentType ?? "agent";
         activity = `${e.agentType ?? "Agent"} started`;
       }
       break;
     case "SubagentStop":
-      if (e.agentId) {
+      if (e.agentId && namedAgent) {
         const prev = await r.hget<AgentRun>(K.agents(e.sessionId), e.agentId);
         agentUpdate = {
           id: e.agentId,
@@ -238,7 +257,7 @@ export async function ingest(e: IncomingEvent): Promise<void> {
   }
 
   // Attribute tool use inside a subagent to that agent.
-  if (!agentUpdate && e.agentId && label && e.event === "PreToolUse") {
+  if (!agentUpdate && namedAgent && e.agentId && label && e.event === "PreToolUse") {
     const prev = await r.hget<AgentRun>(K.agents(e.sessionId), e.agentId);
     agentUpdate = {
       id: e.agentId,
@@ -356,13 +375,14 @@ const isActive = (s: Session) => ACTIVE_STATUSES.includes(s.status) && !s.stale;
 
 export async function getState(selected?: string) {
   const r = redis();
-  const [sessions, queue, ticketIds, order, mode, maxRaw] = await Promise.all([
+  const [sessions, queue, ticketIds, order, mode, maxRaw, openInRaw] = await Promise.all([
     loadSessions(),
     loadQueue(),
     r.zrange<string[]>(K.tickets, 0, 99, { rev: true, withScores: true }),
     r.lrange<string>(K.queueList, 0, -1),
     r.get<string>(K.queueMode),
     r.get<number>(K.maxParallel),
+    r.get<string>(K.openIn),
   ]);
   const maxParallel = Number(maxRaw) || DEFAULT_MAX_PARALLEL;
 
@@ -416,6 +436,7 @@ export async function getState(selected?: string) {
       const t = tickets.get(id)!;
       t.name = rec.name || defaultProjectName(rec.links);
       t.links = rec.links.map(describeLink);
+      t.workFile = describeWorkFile(rec.workFile);
     });
   }
 
@@ -438,10 +459,13 @@ export async function getState(selected?: string) {
     now: Date.now(),
     tickets: [...tickets.values()].sort((a, b) => b.updatedAt - a.updatedAt),
     needsYou,
+    // Recent sessions for the overview board (newest first).
+    recent: sessions.slice(0, 40),
     runningCount: running.length,
     queueRunningCount: slotsInUse(sessions, queue),
     maxParallel,
     queueMode: (mode === "manual" || mode === "paused" ? mode : "auto") as QueueMode,
+    openIn: (openInRaw === "terminal" ? "terminal" : "cmux") as OpenIn,
     // In the order they'll start.
     queued: order
       .map((id) => queue.find((q) => q.id === String(id)))
@@ -472,11 +496,12 @@ async function assertUnowned(links: string[], except?: string) {
 }
 
 /** New project from a name and any mix of Linear tickets and Figma links. Returns its ID. */
-export async function createProject(name: string | undefined, linksText: string): Promise<string> {
+export async function createProject(name: string | undefined, linksText: string, workFileText?: string): Promise<string> {
   const links = linksText.trim() ? parseLinks(linksText) : [];
   if (!links.length && !cleanName(name)) throw new Error("Give the project a name or at least one link");
+  const workFile = workFileText?.trim() ? parseWorkFile(workFileText) : "";
   await assertUnowned(links);
-  const pr: ProjectRecord = { id: newProjectId(), name: cleanName(name) || defaultProjectName(links), links, createdAt: Date.now() };
+  const pr: ProjectRecord = { id: newProjectId(), name: cleanName(name) || defaultProjectName(links), links, workFile, createdAt: Date.now() };
   await saveProject(pr, links);
   return pr.id;
 }
@@ -496,6 +521,19 @@ export async function removeLink(pid: string, linkId: string) {
   if (!pr) throw new Error("Project not found");
   if (!pr.links.includes(linkId)) throw new Error("That link isn't in this project");
   await saveProject({ ...pr, links: pr.links.filter((l) => l !== linkId) }, [], [linkId]);
+}
+
+/** Change (or clear, with "") the file the redesigner and adapter build in. */
+export async function setWorkFile(pid: string, input: string) {
+  const pr = await getProject(pid);
+  if (!pr) throw new Error("Project not found");
+  await saveProject({ ...pr, workFile: input.trim() ? parseWorkFile(input) : "" }, []);
+}
+
+export function describeWorkFile(workFile: string) {
+  const id = workFile || `FIG-${SB_FILE_KEY}`;
+  const d = describeLink(id);
+  return { ...d, isDefault: !workFile, isOfficial: id.startsWith(`FIG-${OFFICIAL_FILE_KEY}`) };
 }
 
 export async function renameProject(pid: string, name: string) {
@@ -557,6 +595,10 @@ export async function setQueueMode(mode: QueueMode) {
   await redis().set(K.queueMode, mode);
 }
 
+export async function setOpenIn(openIn: OpenIn) {
+  await redis().set(K.openIn, openIn);
+}
+
 /** Pause or resume one queued step. It keeps its place in line either way. */
 export async function holdQueued(id: string, held: boolean) {
   const r = redis();
@@ -615,12 +657,14 @@ export async function moveQueued(id: string, to: "up" | "down" | "top" | "index"
 export async function claim(max: number): Promise<QueueItem | null> {
   const r = redis();
   await r.set(K.maxParallel, max);
-  const [sessions, queue, order, mode] = await Promise.all([
+  const [sessions, queue, order, mode, openInRaw] = await Promise.all([
     loadSessions(STALE_MS + 60_000, 40),
     loadQueue(),
     r.lrange<string>(K.queueList, 0, -1),
     r.get<string>(K.queueMode),
+    r.get<string>(K.openIn),
   ]);
+  const openIn: OpenIn = openInRaw === "terminal" ? "terminal" : "cmux";
   const editing = new Set<string>();
   for (const s of sessions) {
     if (isActive(s) && s.command && EDITING_COMMANDS.has(s.command)) editing.add(s.ticket);
@@ -648,7 +692,15 @@ export async function claim(max: number): Promise<QueueItem | null> {
     p.hset(K.queueItem(id), { status: "launched", launchedAt: now });
     p.lrem(K.queueList, 0, id);
     await p.exec();
-    return { ...q, status: "launched", launchedAt: now, name: pr.name, links: pr.links.map((l) => describeLink(l).arg) };
+    return {
+      ...q,
+      status: "launched",
+      launchedAt: now,
+      name: pr.name,
+      links: pr.links.map((l) => describeLink(l).arg),
+      workFile: describeWorkFile(pr.workFile).arg,
+      openIn,
+    };
   }
   return null;
 }

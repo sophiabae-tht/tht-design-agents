@@ -16,7 +16,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ALLOWED = new Set(["intake", "build", "review", "feedback", "revise", "adapt", "close"]);
+const ALLOWED = new Set(["intake", "build", "review", "feedback", "revise", "adapt", "preflight", "close"]);
 const PROJECT_RE = /^P-[a-z0-9]{8}$/;
 // Each link arrives as a ticket ID or a canonical Figma URL built by the dashboard.
 const LINK_RE = /^(?:[A-Z]{2,6}-\d{1,6}|https:\/\/www\.figma\.com\/design\/[0-9A-Za-z]{22,128}\/(?:\?node-id=\d+-\d+)?)$/;
@@ -65,7 +65,9 @@ const normalize = (item) =>
   !Array.isArray(item.links) && LEGACY_TICKET_RE.test(item.ticket || "") ? { ...item, links: [item.ticket], legacy: true } : item;
 const envFor = (item) => (item.legacy ? `THT_TICKET=${item.ticket}` : `THT_PROJECT=${item.ticket}`);
 
-const promptFor = (item) => `/${item.command} ${item.links.join(" ")}${item.args ? ` ${item.args}` : ""}`;
+const WORK_RE = /^https:\/\/www\.figma\.com\/design\/[0-9A-Za-z]{22,128}\/(?:\?node-id=\d+-\d+)?$/;
+const promptFor = (item) =>
+  `/${item.command} ${item.links.join(" ")}${item.args ? ` ${item.args}` : ""}${item.workFile ? ` work-file=${item.workFile}` : ""}`;
 const nameFor = (item) => String(item.name || item.ticket || "Project").replace(/[^\p{L}\p{N} ._,&+:#/'()[\]-]/gu, "").slice(0, 60);
 
 function openTerminal(item) {
@@ -99,7 +101,9 @@ async function openCmux(item) {
 }
 
 async function openItem(item) {
-  if (OPEN_IN === "cmux") {
+  // The dashboard's "Opens in" choice wins; the env file is the fallback for older dashboards.
+  const target = item.openIn === "terminal" || item.openIn === "cmux" ? item.openIn : OPEN_IN;
+  if (target === "cmux") {
     try {
       await openCmux(item);
       return "cmux";
@@ -130,7 +134,8 @@ async function tick() {
     item.links.length > 0 &&
     item.links.length <= 12 &&
     item.links.every((l) => LINK_RE.test(l)) &&
-    (!item.args || ARGS_RE.test(item.args));
+    (!item.args || ARGS_RE.test(item.args)) &&
+    (!item.workFile || WORK_RE.test(item.workFile));
   if (!valid) {
     log("refused an item that failed validation", JSON.stringify(item));
     return true;

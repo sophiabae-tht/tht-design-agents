@@ -24,7 +24,7 @@ Design agents for Thrive client collateral. This repo holds the agents' instruct
 
 ## Ground rules
 
-- Build and revise only in the [SB] Assets / Experimentations file. Never change the official Marketing Collateral file without Sophia's approval.
+- Build and revise only in the project's **work file**. Commands pass it as `work-file=<Figma link>`; Sophia chooses it when she starts the project. With no `work-file=`, use the [SB] Assets / Experimentations file. Never change the official Marketing Collateral file without Sophia's approval, even when it is the work file: say so and ask before every edit there.
 - Naming: `[typeOfWork]_v[n]/[direction]` for new work, `[existingScreenName]_v[N][a/b]/[direction]-[state]` for revisions. Revisions are new versions. Never overwrite the last round.
 - Library conventions: Title Case for files and pages; camelCase for components, component properties, tokens, layers, and Lottie files; library versions dated YYMMDD-XX. No generic names ("Frame 123", "postcard front").
 - The Design Library is the source of truth. Use components from its ✅ Ready to Build section and its color and type variables. WIP pages are unapproved (reference only, labeled (proposed)). Archive pages are never used.
@@ -40,6 +40,7 @@ Design agents for Thrive client collateral. This repo holds the agents' instruct
 - Figma tools: call `create_session` once per task before other Figma file tools, and reuse its sessionId.
 - `dashboard/` is app code. Collateral agents never read, edit, or run it; only work on it when Sophia asks for dashboard changes.
 - Never commit, push, or deploy. Sophia does that herself.
+- Nothing leaves Thrive without a Go from the marketer agent (`/preflight`) and Sophia's yes. The marketer checks; it never sends, prints or publishes.
 
 ## Project inputs
 

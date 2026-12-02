@@ -52,8 +52,14 @@ export function newProjectId(): string {
   return `P-${[...bytes].map((b) => alphabet[b % alphabet.length]).join("")}`;
 }
 
+/** Commands carry the project's work file as "work-file=<link>"; it is not a project link. */
+export const WORK_FILE_MARKER = /work-file=\S+/g;
+export const SB_FILE_KEY = "6VodVZKdmJr5Q8kmJ7RKeO";
+export const OFFICIAL_FILE_KEY = "2dFbNm21bGRwSmNunVKZAu";
+
 /** Every Linear ticket and Figma link in a piece of text, as link IDs, in order, without duplicates. */
-export function linkIdsFromText(text: string): string[] {
+export function linkIdsFromText(input: string): string[] {
+  const text = input.replace(WORK_FILE_MARKER, " ");
   const out: string[] = [];
   const add = (id: string) => {
     if (!out.includes(id)) out.push(id);
@@ -96,6 +102,13 @@ export function describeLink(id: string): ProjectLink {
   const url = `https://www.figma.com/design/${key}/${nodeParam ? `?node-id=${nodeParam}` : ""}`;
   const file = KNOWN_FILES[key] ?? "Figma file";
   return { id, kind: "figma", label: node ? `${file} · ${node}` : file, url, arg: url };
+}
+
+/** A Figma file or page link chosen as a project's work file → its link ID. Throws if it isn't Figma. */
+export function parseWorkFile(input: string): string {
+  const ids = linkIdsFromText(input.trim()).filter((id) => FIGMA_ID_RE.test(id));
+  if (ids.length !== 1) throw new Error("The work file must be one Figma design link");
+  return ids[0];
 }
 
 /** Name for a project nobody named yet, from its first link. */

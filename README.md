@@ -19,6 +19,7 @@ Turn on the claude.ai connectors for **Linear, Notion, Figma and Slack** (claude
 | `/feedback [project links]` | One change list from Figma, Linear and Slack feedback, for you to approve |
 | `/revise [project links]` | Applies approved changes as the next version |
 | `/adapt [project links] [formats]` | Sibling formats from an approved piece |
+| `/preflight [project links]` | Marketer's final release check: Go or No-go with a fix list. Sends nothing |
 | `/close [project links]` | Updates the Collateral Library; drafts the hand-off ping |
 | `/read [references + notes]` | Reader studies references (links or files in `references/inbox/`) for visual language or collateral, and saves a note to `references/notes/` |
 | `/graphic [brief or ticket]` | 2–3 visual directions in the [SB] file |

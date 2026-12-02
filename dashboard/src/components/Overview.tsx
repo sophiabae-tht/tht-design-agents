@@ -1,0 +1,362 @@
+"use client";
+
+import type { OpenIn, QueueMode, Session } from "@/lib/types";
+import { NO_TICKET } from "@/lib/types";
+import { ArrowRight, CheckCircle, Play, Plus, Rows, TerminalWindow, Tray, WarningCircle } from "@phosphor-icons/react";
+import { QueueList } from "./Queue";
+import {
+  AGENT_TEAM,
+  Avatar,
+  Empty,
+  MODE_TEXT,
+  NEW_PROJECT,
+  Pill,
+  AGENTS_VIEW,
+  agentStatus,
+  ago,
+  clock,
+  statusOf,
+  useName,
+  type AgentInfo,
+  type DashboardState,
+} from "./shared";
+
+const MODES: { mode: QueueMode; label: string }[] = [
+  { mode: "auto", label: "Auto" },
+  { mode: "manual", label: "Manual" },
+  { mode: "paused", label: "Paused" },
+];
+
+const DAY = 24 * 3600_000;
+
+// ---------- helpers ----------
+
+function greeting(now: number) {
+  const h = new Date(now).getHours();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+}
+
+function plural(n: number, one: string, many: string) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+function primaryAgent(s: Session): AgentInfo | undefined {
+  const type = s.agent || s.agents.filter((a) => a.type && a.type !== "agent").at(-1)?.type;
+  return AGENT_TEAM.find((a) => a.type === type);
+}
+
+// ---------- cards ----------
+
+function BriefCard({ state, onOpen }: { state: DashboardState; onOpen: (id: string) => void }) {
+  const now = state.now;
+  const recent = state.recent ?? [];
+  const needs = state.needsYou.length;
+  const working = recent.filter((s) => !s.stale && (s.status === "running" || s.status === "starting")).length;
+  const done = recent.filter((s) => (s.status === "idle" || s.status === "ended") && now - s.updatedAt < DAY).length;
+  const queued = state.queued.length;
+  const first = needs ? `${plural(needs, "thing needs", "things need")} you.` : "Nothing needs you.";
+  const rest = [
+    working ? `${plural(working, "agent is", "agents are")} working` : "no agents are working",
+    queued ? `${plural(queued, "step is", "steps are")} queued` : null,
+    done ? `${done} finished today` : null,
+  ].filter(Boolean) as string[];
+  const restText = rest.length > 1 ? `${rest.slice(0, -1).join(", ")} and ${rest.at(-1)}` : rest[0];
+  const unfiled = state.tickets.find((t) => t.id === NO_TICKET);
+
+  return (
+    <section className="tile brief" aria-label="Today's brief">
+      <p className="briefText t-h3">
+        <span className={needs ? "c-alert" : ""}>{first}</span> {restText[0].toUpperCase() + restText.slice(1)}.
+      </p>
+      <div className="briefActions">
+        <button className="btn sm" onClick={() => onOpen(NEW_PROJECT)}><Plus size={16} weight="bold" />New project</button>
+        {unfiled?.active ? (
+          <button className="btn sm" onClick={() => onOpen(NO_TICKET)}><Tray size={16} weight="bold" />Unfiled sessions · {unfiled.active}</button>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function NeedsYouCard({ sessions, onOpen, now }: { sessions: Session[]; onOpen: (id: string) => void; now: number }) {
+  const nameOf = useName();
+  const [top, ...rest] = sessions;
+  const agent = top ? primaryAgent(top) : undefined;
+  return (
+    <section className="tile needs" aria-labelledby="needsTitle">
+      <header className="tileHead">
+        <h2 id="needsTitle" className="t-h4 titleWithCount">
+          {sessions.length ? <WarningCircle className="c-alert" size={20} weight="bold" aria-hidden="true" /> : null}
+          Needs you {sessions.length ? <span className="count t-upper">{sessions.length}</span> : null}
+        </h2>
+      </header>
+      {top ? (
+        <>
+          <div className="needsTop">
+            <div className="needsWho">
+              {agent ? <Avatar tone={agent.tone} icon={agent.icon} /> : <Avatar tone="amber" icon={WarningCircle} />}
+              <div className="needsText">
+                <span className="t-small c-strong truncate">{top.ticket === NO_TICKET ? "Unfiled session" : nameOf(top.ticket)}</span>
+                <span className="t-tiny c-weak truncate">
+                  {[top.command ? `/${top.command}` : null, agent?.name, ago(top.updatedAt, now)].filter(Boolean).join(" · ")}
+                </span>
+              </div>
+            </div>
+            {top.waitingReason ? <p className="callout t-tiny">{top.waitingReason}</p> : null}
+            <div className="needsButtons">
+              <button className="btn primary" onClick={() => onOpen(top.ticket)}>Open project<ArrowRight size={16} weight="bold" /></button>
+              <span className="t-tiny c-weaker">Approve in its cmux workspace</span>
+            </div>
+          </div>
+          {rest.length ? (
+            <ul className="needsMore scroll">
+              {rest.map((s) => (
+                <li key={s.id}>
+                  <button className="needsRow" onClick={() => onOpen(s.ticket)}>
+                    <span className="t-tiny c-strong truncate">{s.ticket === NO_TICKET ? "Unfiled" : nameOf(s.ticket)}</span>
+                    <span className="t-tiny c-weak truncate">{s.waitingReason ?? (s.command ? `/${s.command}` : "")}</span>
+                    <span className="t-tiny c-weaker nowrap">{ago(s.updatedAt, now)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </>
+      ) : (
+        <div className="allClear">
+          <span className="allClearMark" aria-hidden="true"><CheckCircle size={28} weight="bold" /></span>
+          <span className="t-small c-strong">All clear</span>
+          <span className="t-tiny c-weaker">Approvals and questions show up here.</span>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function MetricTile({ label, value, chip, note, tone }: { label: string; value: number; chip: string; note: string; tone: "brand" | "sky" }) {
+  return (
+    <section className={`tile metric ${tone}`} aria-label={label}>
+      <span className="metricLabel t-tiny">{label}</span>
+      <span className="metricValue">{value}</span>
+      <span className="metricFoot">
+        <span className="metricChip t-tiny">{chip}</span>
+        <span className="t-tiny">{note}</span>
+      </span>
+    </section>
+  );
+}
+
+function TodayCard({ sessions, now, onOpen }: { sessions: Session[]; now: number; onOpen: (id: string) => void }) {
+  const nameOf = useName();
+  const midnight = new Date(now).setHours(0, 0, 0, 0);
+  const today = sessions.filter((s) => s.updatedAt >= midnight).filter((s) => primaryAgent(s) || s.command);
+  const startH = Math.min(8, ...today.map((s) => new Date(Math.max(s.startedAt, midnight)).getHours()));
+  const endH = Math.max(18, new Date(now).getHours() + 1);
+  const t0 = midnight + startH * 3600_000;
+  const span = (endH - startH) * 3600_000;
+  const pct = (t: number) => Math.max(0, Math.min(100, ((t - t0) / span) * 100));
+
+  // Stack runs into lanes so blocks never overlap.
+  const lanes: number[] = [];
+  const blocks = [...today]
+    .sort((a, b) => a.startedAt - b.startedAt)
+    .map((s) => {
+      const start = pct(Math.max(s.startedAt, t0));
+      const active = !s.stale && (s.status === "running" || s.status === "waiting" || s.status === "starting");
+      const end = Math.max(start + 7, pct(active ? now : s.updatedAt));
+      let lane = lanes.findIndex((x) => x <= start);
+      if (lane < 0) lane = lanes.length;
+      lanes[lane] = end + 1;
+      return { s, start, end: Math.min(100, end), lane, agent: primaryAgent(s), st: statusOf(s) };
+    })
+    .filter((b) => b.lane < 3);
+  const ticks: number[] = [];
+  for (let h = startH; h <= endH; h += 2) ticks.push(h);
+  const label = (h: number) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
+
+  return (
+    <section className="tile today" aria-labelledby="todayTitle">
+      <header className="tileHead">
+        <div>
+          <h2 id="todayTitle" className="t-h4">Today</h2>
+          <p className="t-tiny c-weaker">{plural(today.length, "run", "runs")}</p>
+        </div>
+      </header>
+      <div className="timeline">
+        <div className="lanes" style={{ height: `${Math.max(1, Math.min(3, lanes.length)) * 40}px` }}>
+          {blocks.map((b) => (
+            <button
+              key={b.s.id}
+              className={`block ${b.agent?.tone ?? "slate"} ${b.st}`}
+              style={{ left: `${b.start}%`, width: `${b.end - b.start}%`, top: `${b.lane * 40}px` }}
+              onClick={() => onOpen(b.s.ticket)}
+              title={`${b.s.command ? `/${b.s.command}` : "Session"} · ${b.s.ticket === NO_TICKET ? "Unfiled" : nameOf(b.s.ticket)} · ${clock(b.s.startedAt)}`}
+            >
+              <span className="t-tiny truncate">{b.s.command ? `/${b.s.command}` : b.agent?.name ?? "Session"}</span>
+            </button>
+          ))}
+          {!blocks.length ? <Empty>No runs yet today.</Empty> : null}
+        </div>
+        <div className="nowLine" style={{ left: `${pct(now)}%` }}>
+          <span className="nowChip t-tiny">Now {clock(now)}</span>
+        </div>
+        <div className="ticks">
+          {ticks.map((h) => (
+            <span key={h} className="t-tiny c-weaker" style={{ left: `${pct(midnight + h * 3600_000)}%` }}>{label(h)}</span>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function UpNextCard({
+  state,
+  onOpen,
+  onSetMode,
+  onStartNext,
+  onSetOpenIn,
+}: {
+  state: DashboardState;
+  onOpen: (id: string) => void;
+  onSetMode: (mode: QueueMode) => void;
+  onStartNext: (count: number) => void;
+  onSetOpenIn: (openIn: OpenIn) => void;
+}) {
+  // cmux keeps several projects tidy in separate workspaces; recommend it once more than one is in play.
+  const projectsInPlay = new Set([
+    ...state.queued.map((q) => q.ticket),
+    ...(state.recent ?? []).filter((s) => !s.stale && (s.status === "running" || s.status === "waiting" || s.status === "starting")).map((s) => s.ticket),
+  ]).size;
+  const recommendCmux = projectsInPlay > 1;
+  const free = Math.max(0, state.maxParallel - state.queueRunningCount);
+  const canStart = Math.min(free, state.queued.filter((q) => !q.released && !q.held).length);
+  return (
+    <section className="tile upnext" aria-labelledby="upNextTitle">
+      <header className="tileHead">
+        <div>
+          <h2 id="upNextTitle" className="t-h4 titleWithCount">
+            Up next {state.queued.length ? <span className="countBadge t-tiny">{state.queued.length}</span> : null}
+          </h2>
+          <p className="t-tiny c-weaker">{MODE_TEXT[state.queueMode]} {state.queueRunningCount}/{state.maxParallel} slots.</p>
+        </div>
+        <div className="tileTools">
+          {state.queueMode === "manual" ? (
+            <button className="btn sm primary" disabled={!canStart} onClick={() => onStartNext(canStart)}>
+              <Play size={14} weight="bold" />{canStart ? `Start next ${canStart}` : "Start next"}
+            </button>
+          ) : null}
+          <div className="segmented sm" role="radiogroup" aria-label="Queue mode">
+            {MODES.map((m) => (
+              <button key={m.mode} role="radio" aria-checked={state.queueMode === m.mode} className={state.queueMode === m.mode ? "on" : ""} onClick={() => onSetMode(m.mode)}>
+                {m.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
+      <div className="openInBar">
+        <span className="t-tiny c-weak">Opens in</span>
+        <div className="segmented sm" role="radiogroup" aria-label="Open queued steps in">
+          {(["cmux", "terminal"] as OpenIn[]).map((o) => (
+            <button key={o} role="radio" aria-checked={state.openIn === o} className={state.openIn === o ? "on" : ""} onClick={() => onSetOpenIn(o)}>
+              {o === "cmux" ? <Rows size={14} weight="bold" /> : <TerminalWindow size={14} weight="bold" />}
+              {o === "cmux" ? "cmux" : "Terminal"}
+              {o === "cmux" && recommendCmux ? <span className="recommend t-upper">Recommended</span> : null}
+            </button>
+          ))}
+        </div>
+        {recommendCmux && state.openIn === "terminal" ? (
+          <span className="t-tiny c-weaker">{projectsInPlay} projects in play. cmux keeps them in separate workspaces.</span>
+        ) : null}
+      </div>
+      <div className="scroll tileScroll">
+        <QueueList items={state.queued} now={state.now} onOpen={onOpen} />
+      </div>
+    </section>
+  );
+}
+
+function TeamCard({ sessions, now, onOpen }: { sessions: Session[]; now: number; onOpen: (id: string) => void }) {
+  const team = AGENT_TEAM.map((a) => ({ a, st: agentStatus(a, sessions, now) })).sort((x, y) => y.st.rank - x.st.rank);
+  const working = team.filter((t) => t.st.state === "running").length;
+  const waiting = team.filter((t) => t.st.state === "waiting").length;
+  return (
+    <section className="tile team" aria-labelledby="teamTitle">
+      <header className="tileHead">
+        <div>
+          <h2 id="teamTitle" className="t-h4">Agent team</h2>
+          <p className="t-tiny c-weaker">
+            {working} of {AGENT_TEAM.length} working{waiting ? ` · ${waiting} ${waiting === 1 ? "needs" : "need"} you` : ""}
+          </p>
+        </div>
+        <button className="btn sm" onClick={() => onOpen(AGENTS_VIEW)}>All agents<ArrowRight size={14} weight="bold" /></button>
+      </header>
+      <ul className="teamGrid scroll">
+        {team.map(({ a, st }) => (
+          <li key={a.type}>
+            <button className={`teamMember ${st.state}`} disabled={!st.session} onClick={() => st.session && onOpen(st.session.ticket)} title={a.role}>
+              <Avatar tone={a.tone} icon={a.icon} size="sm" />
+              <span className="t-tiny c-strong truncate">{a.name}</span>
+              {st.state === "running" || st.state === "waiting" ? (
+                <Pill status={st.state} compact />
+              ) : (
+                <span className="t-tiny c-weaker nowrap">{st.at ? ago(st.at, now) : "—"}</span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// ---------- page ----------
+
+/** Today at a glance: a plain brief, what needs you, numbers, the day's runs, the queue and the team. */
+export default function Overview({
+  state,
+  onOpen,
+  onSetMode,
+  onStartNext,
+  onSetOpenIn,
+}: {
+  state: DashboardState;
+  onOpen: (id: string) => void;
+  onSetMode: (mode: QueueMode) => void;
+  onStartNext: (count: number) => void;
+  onSetOpenIn: (openIn: OpenIn) => void;
+}) {
+  const now = state.now;
+  const recent = state.recent ?? [];
+  const done = recent.filter((s) => (s.status === "idle" || s.status === "ended") && now - s.updatedAt < DAY).length;
+  const runsToday = recent.filter((s) => now - s.updatedAt < DAY).length;
+  const dateText = new Date(now).toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
+
+  return (
+    <div className="view home">
+      <header className="pageHeader">
+        <div className="pageTitle">
+          <p className="t-tiny c-weaker">{dateText}</p>
+          <h1 className="t-h1">{greeting(now)}, Sophia</h1>
+        </div>
+      </header>
+
+      <div className="bento">
+        <BriefCard state={state} onOpen={onOpen} />
+        <NeedsYouCard sessions={state.needsYou} onOpen={onOpen} now={now} />
+        <MetricTile label="Done today" value={done} chip={done ? "On track" : "Quiet"} note={plural(runsToday, "run today", "runs today")} tone="brand" />
+        <MetricTile
+          label="Queued"
+          value={state.queued.length}
+          chip={state.queueMode === "paused" ? "Paused" : state.queueMode === "manual" ? "Manual" : "Auto"}
+          note={`${state.queueRunningCount}/${state.maxParallel} slots in use`}
+          tone="sky"
+        />
+        <TodayCard sessions={recent} now={now} onOpen={onOpen} />
+        <UpNextCard state={state} onOpen={onOpen} onSetMode={onSetMode} onStartNext={onStartNext} onSetOpenIn={onSetOpenIn} />
+        <TeamCard sessions={recent} now={now} onOpen={onOpen} />
+      </div>
+    </div>
+  );
+}

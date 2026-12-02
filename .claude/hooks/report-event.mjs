@@ -23,7 +23,8 @@ const FIGMA_IN_TEXT =
   /figma\.com\/(?:design|file|proto)\/([0-9A-Za-z]{22,128})(?:\/[^\s?#]*)?(?:\?[^\s#]*?node-id=(\d+)(?:-|:|%3A)(\d+))?/gi;
 const LINEAR_TEAMS = ["DES", "BIZ"]; // keep in sync with dashboard/src/lib/projects.ts
 const LINEAR_IN_TEXT = new RegExp(`\\b((?:${LINEAR_TEAMS.join("|")})-\\d{1,6})\\b`, "gi");
-function linkIdsFromText(text) {
+function linkIdsFromText(input) {
+  const text = input.replace(/work-file=\S+/g, " "); // the project's work file is not a project link
   const out = [];
   const add = (id) => out.includes(id) || out.push(id);
   let rest = text;

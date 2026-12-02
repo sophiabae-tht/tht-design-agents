@@ -1,0 +1,12 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="thriveLogoSymbol" clip-path="url(#clip0_48_5729)">
+<path id="bg" opacity="0.45" d="M2.3896 7.5883C5.30491 2.87124 10.4548 0 16 0H48C53.5453 0 58.6951 2.87124 61.6104 7.5883C64.5257 12.3054 64.7908 18.1956 62.3109 23.1554L46.3109 55.1554C43.6006 60.576 38.0604 64 32 64C25.9397 64 20.3995 60.576 17.6892 55.1554L1.68918 23.1554C-0.790726 18.1956 -0.525702 12.3054 2.3896 7.5883Z" fill-rule="evenodd" clip-rule="evenodd" fill="#1F2247"/>
+<circle id="circle" cx="32" cy="48" r="16" fill="#1F2247"/>
+<path id="bar" d="M48 0C56.8366 0 64 7.16344 64 16C64 24.8366 56.8366 32 48 32H16C7.16344 32 0 24.8366 0 16C0 7.16344 7.16344 0 16 0H48Z" fill="#1F2247"/>
+</g>
+<defs>
+<clipPath id="clip0_48_5729">
+<rect width="64" height="64" fill="white"/>
+</clipPath>
+</defs>
+</svg>

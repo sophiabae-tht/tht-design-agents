@@ -48,6 +48,10 @@ export interface QueueItem {
   /** Filled in when the runner claims the item: the project's links as command arguments. */
   links?: string[];
   name?: string;
+  /** Filled in when claimed: where the runner should open it. */
+  openIn?: OpenIn;
+  /** Filled in when claimed: the project's work file as a canonical Figma link. */
+  workFile?: string;
   launchedAt?: number;
   sessionId?: string;
 }
@@ -57,6 +61,8 @@ export interface TicketSummary {
   id: string;
   name: string;
   links: ProjectLink[];
+  /** Where the redesigner and adapter build. isDefault = the [SB] file. */
+  workFile?: ProjectLink & { isDefault: boolean; isOfficial: boolean };
   updatedAt: number;
   status: SessionStatus | "queued" | "none";
   active: number;
@@ -105,6 +111,7 @@ export const PIPELINE = [
   { command: "feedback", label: "Feedback", agent: "feedback", edits: false },
   { command: "revise", label: "Revise", agent: "redesigner", edits: true },
   { command: "adapt", label: "Adapt", agent: "adapter", edits: true },
+  { command: "preflight", label: "Preflight", agent: "marketer", edits: false },
   { command: "close", label: "Close", agent: "librarian", edits: false },
 ] as const;
 
@@ -112,6 +119,8 @@ export const EDITING_COMMANDS = new Set<string>(PIPELINE.filter((p) => p.edits).
 export const DEFAULT_MAX_PARALLEL = 3;
 /** auto: start when a slot frees. manual: only after Start next. paused: start nothing. */
 export type QueueMode = "auto" | "manual" | "paused";
+/** Where the queue runner opens each queued step on Sophia's Mac. */
+export type OpenIn = "cmux" | "terminal";
 
 export const QUEUEABLE = new Set<string>(PIPELINE.map((p) => p.command));
 export { isProjectId } from "./projects";
