@@ -1,0 +1,74 @@
+"use client";
+
+import { PageHeader, Panel } from "./shared";
+
+const PIPELINE: { cmd: string; does: string; waits: string }[] = [
+  { cmd: "/intake", does: "Turns the ticket, Figma frames and Slack threads into a brief and lists what's missing.", waits: "Posting the brief to Linear." },
+  { cmd: "/build", does: "Redesigner builds a new version in the work file, then compliance-reviewer checks it.", waits: "Every Figma write. It names the file and frame first." },
+  { cmd: "/review", does: "Compliance check only. Changes nothing.", waits: "Nothing." },
+  { cmd: "/feedback", does: "One change list from Figma, Linear and Slack comments, with draft replies.", waits: "You mark each item apply, skip or ask." },
+  { cmd: "/revise", does: "Applies only the approved items as the next version, then checks it.", waits: "Every Figma write." },
+  { cmd: "/adapt", does: "Sibling formats from an approved piece. Add formats after it, e.g. postcard, social.", waits: "Choosing formats, then every Figma write." },
+  { cmd: "/export", does: "Exporter checks size, bleed, resolution, color and build method, then exports the final files to exports/ with a manifest.", waits: "Adding export presets in Figma. Converting to CMYK is yours or the printer's." },
+  { cmd: "/preflight", does: "Marketer's release check: Go or No-go with a numbered fix list.", waits: "Sending, printing or publishing. It never does them." },
+  { cmd: "/close", does: "Updates the Collateral Library in Notion and drafts the hand-off ping.", waits: "The Notion write and the ping." },
+];
+
+/** Static guide: how projects, the pipeline, the queue and approvals work. */
+export default function HelpView() {
+  return (
+    <div className="view">
+      <PageHeader crumbs={["Design agents"]} title="How to use" meta="Start a project, run the pipeline, and know what waits for you." />
+      <div className="helpGrid scroll">
+        <Panel id="helpStart" title="1. Start a project" description="A project is a set of links: Linear tickets and Figma frames, up to 12.">
+          <ol className="helpSteps t-tiny c-weak">
+            <li><strong className="c-strong">New project</strong> in the sidebar. Add a name, the links, and the work file the agents build in. Leave the work file empty for [SB] Assets.</li>
+            <li>Or run a command in Claude Code with a ticket or Figma link, e.g. <code className="tag">/intake DES-123</code>. A new link starts a project; a known link files the run under its project.</li>
+            <li>Figma links need a <code className="tag">node-id</code> to point at a frame. Without one, the agent asks which frame.</li>
+            <li>No ticket? The agent works from the frames and asks you for client, audience, due date and required language.</li>
+          </ol>
+        </Panel>
+
+        <Panel id="helpPipeline" title="2. Run the pipeline" description="Queue a step from a project page, or type the command in Claude Code." className="helpWide">
+          <ol className="helpPipeline">
+            {PIPELINE.map((p) => (
+              <li key={p.cmd} className="helpStep">
+                <code className="tag t-tiny">{p.cmd}</code>
+                <span className="t-tiny c-strong">{p.does}</span>
+                <span className="t-tiny c-weaker"><span className="t-upper">Waits for you</span> {p.waits}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="t-tiny c-weaker">Usual order: intake → build → feedback → revise (repeat) → adapt → export → preflight → close.</p>
+        </Panel>
+
+        <Panel id="helpQueue" title="3. The queue" description="Queued steps open on your Mac, so you answer approvals there.">
+          <ul className="helpSteps t-tiny c-weak">
+            <li>The queue runner opens each step in cmux (or Terminal). Up to 3 run at once; the rest wait in order.</li>
+            <li>Read-only steps run side by side. Build, revise and adapt wait for each other within a project.</li>
+            <li><strong className="c-strong">Auto</strong> starts the next step when a slot frees. <strong className="c-strong">Manual</strong> waits for Start next. <strong className="c-strong">Paused</strong> holds everything.</li>
+            <li>Drag or use Top / Up / Down to reorder. Pause a single step to hold it in line.</li>
+          </ul>
+        </Panel>
+
+        <Panel id="helpStatus" title="4. Read the board" description="Every Claude Code session in this repo reports here.">
+          <ul className="helpSteps t-tiny c-weak">
+            <li><strong className="c-strong">Needs you</strong> counts sessions waiting on an approval or answer. Open the session&apos;s window to respond.</li>
+            <li><strong className="c-strong">Agents</strong> shows what each agent is doing now and where.</li>
+            <li><strong className="c-strong">Unfiled sessions</strong> haven&apos;t named a ticket or Figma link yet. They move to a project as soon as they do.</li>
+            <li>Only status is sent: session, agent, tool name and ticket. Never prompts or content.</li>
+          </ul>
+        </Panel>
+
+        <Panel id="helpRules" title="5. What always waits for you" description="The agents prepare; you decide.">
+          <ul className="helpSteps t-tiny c-weak">
+            <li>Any edit to the official Marketing Collateral file.</li>
+            <li>Linear comments, Slack messages, Figma comment replies and Notion writes. They&apos;re drafted in chat first.</li>
+            <li>Anything leaving Thrive needs a Go from /preflight and your yes.</li>
+            <li>Revisions are new versions. The last round is never overwritten.</li>
+          </ul>
+        </Panel>
+      </div>
+    </div>
+  );
+}

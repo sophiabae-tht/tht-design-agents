@@ -11,11 +11,14 @@ export default function SessionCard({
   now,
   showProject,
   onOpen,
+  actions,
 }: {
   s: Session;
   now: number;
   showProject?: boolean;
   onOpen?: (id: string) => void;
+  /** Extra controls under the card, e.g. moving an unfiled session into a project. */
+  actions?: React.ReactNode;
 }) {
   const nameOf = useName();
   const st = statusOf(s);
@@ -70,6 +73,7 @@ export default function SessionCard({
       <footer className="t-tiny c-weaker">
         Started {clock(s.startedAt)} · updated {ago(s.updatedAt, now)}
       </footer>
+      {actions ? <div className="cardActions">{actions}</div> : null}
     </article>
   );
 }

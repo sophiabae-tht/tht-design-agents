@@ -45,6 +45,8 @@ export interface QueueItem {
   released?: boolean;
   /** Paused: keeps its place but is skipped until resumed. */
   held?: boolean;
+  /** Opened from New project: starts next even in Manual or Paused mode, but still waits for a free slot. */
+  priority?: boolean;
   /** Filled in when the runner claims the item: the project's links as command arguments. */
   links?: string[];
   name?: string;
@@ -111,6 +113,7 @@ export const PIPELINE = [
   { command: "feedback", label: "Feedback", agent: "feedback", edits: false },
   { command: "revise", label: "Revise", agent: "redesigner", edits: true },
   { command: "adapt", label: "Adapt", agent: "adapter", edits: true },
+  { command: "export", label: "Export", agent: "exporter", edits: true },
   { command: "preflight", label: "Preflight", agent: "marketer", edits: false },
   { command: "close", label: "Close", agent: "librarian", edits: false },
 ] as const;
@@ -123,6 +126,8 @@ export type QueueMode = "auto" | "manual" | "paused";
 export type OpenIn = "cmux" | "terminal";
 
 export const QUEUEABLE = new Set<string>(PIPELINE.map((p) => p.command));
+/** Queue command for a plain Claude Code session on a project that has no links yet. Only New project uses it. */
+export const OPEN_COMMAND = "open";
 export { isProjectId } from "./projects";
 import type { ProjectLink } from "./projects";
 export type { ProjectLink };

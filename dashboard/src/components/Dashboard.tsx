@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { NO_TICKET, type OpenIn, type ProjectLink, type QueueMode } from "@/lib/types";
 import AgentsView from "./AgentsView";
+import HelpView from "./HelpView";
 import NewProject from "./NewProject";
 import Overview from "./Overview";
-import { ProjectView, UnfiledView } from "./ProjectView";
-import { AGENTS_VIEW, MODE_TEXT, NEW_PROJECT, NamesContext, QueueContext, type DashboardState } from "./shared";
+import { NEW_FROM_SESSION, ProjectView, UnfiledView } from "./ProjectView";
+import { AGENTS_VIEW, HELP_VIEW, MODE_TEXT, NEW_PROJECT, NamesContext, QueueContext, type DashboardState } from "./shared";
 import Sidebar from "./Sidebar";
 
 /** App shell: owns state, polling and actions; views below only render. */
@@ -17,7 +18,7 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
   const [toast, setToast] = useState<{ text: string; err?: boolean } | null>(null);
   const [loadError, setLoadError] = useState(false);
 
-  const detailId = selected && selected !== NEW_PROJECT && selected !== AGENTS_VIEW ? selected : undefined;
+  const detailId = selected && selected !== NEW_PROJECT && selected !== AGENTS_VIEW && selected !== HELP_VIEW ? selected : undefined;
 
   const load = useCallback(async (force = false) => {
     if (!force && typeof document !== "undefined" && document.hidden) return; // don't poll a background tab
@@ -55,7 +56,7 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
   const choose = (id?: string) => {
     setSelected(id);
     const url = new URL(window.location.href);
-    if (id && id !== NEW_PROJECT && id !== AGENTS_VIEW) url.searchParams.set("t", id);
+    if (id && id !== NEW_PROJECT && id !== AGENTS_VIEW && id !== HELP_VIEW) url.searchParams.set("t", id);
     else url.searchParams.delete("t");
     window.history.replaceState(null, "", url);
   };
@@ -104,10 +105,15 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
     const data = await send("POST", "/api/queue/release", { count });
     if (data) setToast({ text: data.released ? `Starting ${data.released} step${data.released > 1 ? "s" : ""}` : "Nothing to start" });
   };
-  const createProject = async (name: string, links: string, workFile: string) => {
-    const data = await send("POST", "/api/projects", { name, links, workFile });
+  const createProject = async (name: string, links: string, workFile: string, open: boolean) => {
+    const data = await send("POST", "/api/projects", { name, links, workFile, open });
     if (!data) return false;
-    setToast({ text: "Project created" });
+    const where = state?.openIn === "terminal" ? "Terminal" : "cmux";
+    setToast({
+      text: data.started
+        ? `Project created. Opening ${data.started === "intake" ? "/intake" : "a session"} in ${where}${(state?.queueRunningCount ?? 0) >= (state?.maxParallel ?? 3) ? " when a slot frees up" : ""}`
+        : "Project created",
+    });
     choose(data.id);
     return true;
   };
@@ -129,6 +135,16 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
     if (input === null) return;
     if (await send("PATCH", `/api/projects/${pid}`, { workFile: input })) setToast({ text: input.trim() ? "Work file updated" : "Work file reset to [SB] Assets" });
   };
+  const moveSession = async (sessionId: string, target: string) => {
+    let body: { project?: string; newName?: string };
+    if (target === NEW_FROM_SESSION) {
+      const name = window.prompt("Name the new project. You can add Linear tickets and Figma links from its page.");
+      if (name === null || !name.trim()) return;
+      body = { newName: name };
+    } else body = { project: target };
+    const data = await send("POST", `/api/sessions/${encodeURIComponent(sessionId)}/move`, body);
+    if (data) setToast({ text: `Moved to ${body.newName?.trim() ?? nameOf(data.project)}` });
+  };
   const rename = async (pid: string) => {
     const name = window.prompt("Project name", nameOf(pid));
     if (name === null || !name.trim()) return;
@@ -141,8 +157,10 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
   let view: React.ReactNode;
   if (!state) view = <div className="view"><p className="loading t-tiny c-weaker">Loading…</p></div>;
   else if (selected === AGENTS_VIEW) view = <AgentsView state={state} onOpen={choose} />;
+  else if (selected === HELP_VIEW) view = <HelpView />;
   else if (selected === NEW_PROJECT) view = <NewProject onCreate={createProject} onCancel={() => choose(undefined)} />;
-  else if (selected === NO_TICKET) view = <UnfiledView detail={detail} now={state.now} />;
+  else if (selected === NO_TICKET)
+    view = <UnfiledView detail={detail} now={state.now} projects={state.tickets.filter((t) => t.id !== NO_TICKET)} onMove={moveSession} />;
   else if (selected)
     view = (
       <ProjectView

@@ -9,18 +9,19 @@ export default function NewProject({
   onCreate,
   onCancel,
 }: {
-  onCreate: (name: string, links: string, workFile: string) => Promise<boolean>;
+  onCreate: (name: string, links: string, workFile: string, open: boolean) => Promise<boolean>;
   onCancel: () => void;
 }) {
   const [name, setName] = useState("");
   const [links, setLinks] = useState("");
   const [workFile, setWorkFile] = useState("");
+  const [open, setOpen] = useState(true);
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    const ok = await onCreate(name, links, workFile);
+    const ok = await onCreate(name, links, workFile, open);
     setBusy(false);
     if (ok) {
       setName("");
@@ -59,6 +60,13 @@ export default function NewProject({
               {/2dFbNm21bGRwSmNunVKZAu/.test(workFile) ? (
                 <span className="t-tiny c-alert">This is the official Marketing Collateral file. Every edit will still ask you first.</span>
               ) : null}
+            </label>
+            <label className="checkField">
+              <input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} />
+              <span className="t-tiny">
+                <span className="c-strong">Open a session now</span>
+                <span className="c-weaker"> · {links.trim() ? "starts /intake" : "a plain session; add links to start with /intake"}, in a new cmux or Terminal window</span>
+              </span>
             </label>
             <div className="formActions">
               <button className="btn primary" type="submit" disabled={busy}>

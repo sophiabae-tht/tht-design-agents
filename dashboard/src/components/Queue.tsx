@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowLineUp, ArrowUp, ArrowDown, DotsSixVertical, Pause, Play, X } from "@phosphor-icons/react";
-import type { QueueItem, QueueMode } from "@/lib/types";
+import { OPEN_COMMAND, type QueueItem, type QueueMode } from "@/lib/types";
 import { Empty, MODE_TEXT, Panel, Pill, ago, useName, useQueue } from "./shared";
 
 const MODES: { mode: QueueMode; label: string }[] = [
@@ -60,7 +60,7 @@ export function QueueList({ items, now, onOpen }: { items: QueueItem[]; now: num
           >
             <div className="queueTop">
               <span className={`grip ${queued ? "" : "hidden"}`} aria-hidden="true" title="Drag to reorder"><DotsSixVertical size={16} weight="bold" /></span>
-              <span className="t-small c-strong truncate">/{q.command}{q.args ? ` ${q.args}` : ""}</span>
+              <span className="t-small c-strong truncate">{q.command === OPEN_COMMAND ? "New session" : `/${q.command}`}{q.args ? ` ${q.args}` : ""}</span>
               {queued ? (
                 <span className={`position t-upper ${q.held ? "held" : ""}`}>{positionLabel(q, index, mode)}</span>
               ) : (

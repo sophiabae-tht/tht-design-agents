@@ -16,7 +16,9 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ALLOWED = new Set(["intake", "build", "review", "feedback", "revise", "adapt", "preflight", "close"]);
+const ALLOWED = new Set(["intake", "build", "review", "feedback", "revise", "adapt", "export", "preflight", "close", "open"]);
+// "open" is a plain Claude Code session for a new project with no links yet: no prompt, just the project's env.
+const OPEN = "open";
 const PROJECT_RE = /^P-[a-z0-9]{8}$/;
 // Each link arrives as a ticket ID or a canonical Figma URL built by the dashboard.
 const LINK_RE = /^(?:[A-Z]{2,6}-\d{1,6}|https:\/\/www\.figma\.com\/design\/[0-9A-Za-z]{22,128}\/(?:\?node-id=\d+-\d+)?)$/;
@@ -67,11 +69,16 @@ const envFor = (item) => (item.legacy ? `THT_TICKET=${item.ticket}` : `THT_PROJE
 
 const WORK_RE = /^https:\/\/www\.figma\.com\/design\/[0-9A-Za-z]{22,128}\/(?:\?node-id=\d+-\d+)?$/;
 const promptFor = (item) =>
-  `/${item.command} ${item.links.join(" ")}${item.args ? ` ${item.args}` : ""}${item.workFile ? ` work-file=${item.workFile}` : ""}`;
+  item.command === OPEN
+    ? ""
+    : `/${item.command} ${item.links.join(" ")}${item.args ? ` ${item.args}` : ""}${item.workFile ? ` work-file=${item.workFile}` : ""}`;
+// The claude command line: a plain session has no initial prompt.
+const claudeFor = (item) => (item.command === OPEN ? "claude" : `claude '${promptFor(item)}'`);
+const titleFor = (item) => (item.command === OPEN ? nameFor(item) : `${nameFor(item)} /${item.command}`);
 const nameFor = (item) => String(item.name || item.ticket || "Project").replace(/[^\p{L}\p{N} ._,&+:#/'()[\]-]/gu, "").slice(0, 60);
 
 function openTerminal(item) {
-  const shell = `cd '${WORKSPACE}' && ${envFor(item)} THT_QUEUE_ID=${item.id} claude '${promptFor(item)}'`;
+  const shell = `cd '${WORKSPACE}' && ${envFor(item)} THT_QUEUE_ID=${item.id} ${claudeFor(item)}`;
   const script = `tell application "Terminal"\n  activate\n  do script "${shell}"\nend tell`;
   return run("osascript", ["-e", script]);
 }
@@ -79,12 +86,12 @@ function openTerminal(item) {
 async function openCmux(item) {
   const args = [
     "workspace", "create",
-    "--name", `${nameFor(item)} /${item.command}`,
-    "--description", `Queued from the agent dashboard: ${promptFor(item)}`,
+    "--name", titleFor(item),
+    "--description", item.command === OPEN ? "New project session from the agent dashboard" : `Queued from the agent dashboard: ${promptFor(item)}`,
     "--cwd", WORKSPACE,
     "--env", envFor(item),
     "--env", `THT_QUEUE_ID=${item.id}`,
-    "--command", `claude '${promptFor(item)}'`,
+    "--command", claudeFor(item),
     "--focus", "false",
   ];
   const auth = env.CMUX_SOCKET_PASSWORD ? { CMUX_SOCKET_PASSWORD: env.CMUX_SOCKET_PASSWORD } : {};
@@ -131,7 +138,7 @@ async function tick() {
     (item.legacy ? LEGACY_TICKET_RE.test(item.ticket) : PROJECT_RE.test(item.ticket)) &&
     ID_RE.test(item.id) &&
     Array.isArray(item.links) &&
-    item.links.length > 0 &&
+    (item.links.length > 0 || item.command === OPEN) &&
     item.links.length <= 12 &&
     item.links.every((l) => LINK_RE.test(l)) &&
     (!item.args || ARGS_RE.test(item.args)) &&
@@ -141,7 +148,7 @@ async function tick() {
     return true;
   }
   const where = await openItem(item);
-  log(`opened ${promptFor(item)} in ${where}`);
+  log(`opened ${item.command === OPEN ? `a session for ${item.ticket}` : promptFor(item)} in ${where}`);
   return true;
 }
 

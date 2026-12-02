@@ -15,6 +15,7 @@ import {
   ClipboardText,
   ListMagnifyingGlass,
   Megaphone,
+  Export,
   Palette,
   PencilRuler,
   ShieldCheck,
@@ -31,6 +32,24 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import type { ActivityEvent, OpenIn, ProjectLink, QueueItem, QueueMode, Session, TicketSummary } from "@/lib/types";
+import { PIPELINE } from "@/lib/types";
+
+// ---------- pipeline ----------
+
+/** One pipeline step's state for a project: queued/launched, the latest run's status, done, or none. */
+export function stepState(command: string, sessions: Session[], queue: QueueItem[]) {
+  const latest = sessions.filter((s) => s.command === command).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+  const q = queue.find((x) => x.command === command && (x.status === "queued" || x.status === "launched"));
+  if (q) return { st: q.status === "queued" ? "queued" : "launched", latest, q };
+  if (!latest) return { st: "none", latest, q };
+  const s = statusOf(latest);
+  return { st: s === "idle" || s === "ended" ? "done" : s, latest, q };
+}
+
+/** Every pipeline step for one project's sessions and queue. */
+export function pipelineSteps(sessions: Session[], queue: QueueItem[]) {
+  return PIPELINE.map((p) => ({ p, ...stepState(p.command, sessions, queue) }));
+}
 
 // ---------- state ----------
 
@@ -51,6 +70,7 @@ export interface DashboardState {
 /** Pseudo-selections for views that aren't projects. */
 export const NEW_PROJECT = "__new";
 export const AGENTS_VIEW = "__agents";
+export const HELP_VIEW = "__help";
 
 // ---------- the agent team ----------
 
@@ -59,7 +79,11 @@ export interface AgentInfo {
   name: string;
   role: string;
   /** Avatar tint, from the periwinkle family plus a few support hues. */
-  tone: "brand" | "sky" | "mint" | "amber" | "violet" | "rose" | "slate";
+  /** Agent tones are identity only. System tones (brand, amber, rose, mint, slate) stay for status and activity icons. */
+  tone:
+    | "brand" | "sky" | "mint" | "amber" | "violet" | "rose" | "slate"
+    | "agAzure" | "agCobalt" | "agNavy" | "agDusty" | "agTurquoise" | "agCyan"
+    | "agTide" | "agViolet" | "agLavender" | "agMauve" | "agPlum" | "agGray";
   /** Phosphor icon, rendered bold. */
   icon: Icon;
   /** One plain sentence on what the agent does. */
@@ -70,47 +94,51 @@ export interface AgentInfo {
 
 export const AGENT_TEAM: AgentInfo[] = [
   {
-    type: "intake", name: "Intake", role: "Turns requests into briefs", tone: "brand", icon: ClipboardText,
+    type: "intake", name: "Intake", role: "Turns requests into briefs", tone: "agAzure", icon: ClipboardText,
     does: "Reads the ticket, Slack thread and frames, then writes a brief and flags what's missing.", commands: ["/intake"],
   },
   {
-    type: "redesigner", name: "Redesigner", role: "Builds and revises in [SB]", tone: "violet", icon: PencilRuler,
+    type: "redesigner", name: "Redesigner", role: "Builds and revises in [SB]", tone: "agCobalt", icon: PencilRuler,
     does: "Rebuilds pieces in the v4 templates in the [SB] file, always as a new version.", commands: ["/build", "/revise"],
   },
   {
-    type: "compliance-reviewer", name: "Compliance", role: "Checks client rules", tone: "mint", icon: ShieldCheck,
+    type: "compliance-reviewer", name: "Compliance", role: "Checks client rules", tone: "agViolet", icon: ShieldCheck,
     does: "Checks a frame against client rules, accessibility and print specs. Never edits.", commands: ["/review", "/build"],
   },
   {
-    type: "feedback", name: "Feedback", role: "Gathers comments into one list", tone: "amber", icon: ChatCircleDots,
+    type: "feedback", name: "Feedback", role: "Gathers comments into one list", tone: "agCyan", icon: ChatCircleDots,
     does: "Collects Figma, Linear and Slack comments into one change list for you to approve.", commands: ["/feedback"],
   },
   {
-    type: "adapter", name: "Adapter", role: "Makes sibling formats", tone: "sky", icon: Swap,
+    type: "adapter", name: "Adapter", role: "Makes sibling formats", tone: "agTurquoise", icon: Swap,
     does: "Turns an approved piece into other formats, like flyer to postcard or social.", commands: ["/adapt"],
   },
   {
-    type: "marketer", name: "Marketer", role: "Final check before release", tone: "rose", icon: Megaphone,
+    type: "exporter", name: "Exporter", role: "Gets files ready for print and digital", tone: "agPlum", icon: Export,
+    does: "Checks size, bleed, resolution, color and build, then exports the final files with a manifest.", commands: ["/export"],
+  },
+  {
+    type: "marketer", name: "Marketer", role: "Final check before release", tone: "agMauve", icon: Megaphone,
     does: "Checks sign-offs, specs, links and copy, then says Go or No-go. Never sends or publishes.", commands: ["/preflight"],
   },
   {
-    type: "librarian", name: "Librarian", role: "Keeps the Collateral Library", tone: "slate", icon: Books,
+    type: "librarian", name: "Librarian", role: "Keeps the Collateral Library", tone: "agNavy", icon: Books,
     does: "Updates the Collateral Library in Notion when a project is done and flags duplicates.", commands: ["/close"],
   },
   {
-    type: "auditor", name: "Auditor", role: "Inventories Figma pages", tone: "rose", icon: ListMagnifyingGlass,
+    type: "auditor", name: "Auditor", role: "Inventories Figma pages", tone: "agGray", icon: ListMagnifyingGlass,
     does: "Lists every piece on a Marketing Collateral page and ranks what's outdated.", commands: ["/audit"],
   },
   {
-    type: "reader", name: "Reader", role: "Studies references", tone: "sky", icon: BookOpenText,
+    type: "reader", name: "Reader", role: "Studies references", tone: "agDusty", icon: BookOpenText,
     does: "Studies references and writes down what works and how to use it at Thrive.", commands: ["/read"],
   },
   {
-    type: "graphic-designer", name: "Graphic designer", role: "Explores visual directions", tone: "violet", icon: Palette,
+    type: "graphic-designer", name: "Graphic designer", role: "Explores visual directions", tone: "agTide", icon: Palette,
     does: "Explores 2–3 visual directions in the [SB] file, including generative graphics.", commands: ["/graphic"],
   },
   {
-    type: "brand-designer", name: "Brand designer", role: "Proposes system changes", tone: "brand", icon: Sparkle,
+    type: "brand-designer", name: "Brand designer", role: "Proposes system changes", tone: "agLavender", icon: Sparkle,
     does: "Proposes design-system extensions with mockups. Never edits the library directly.", commands: ["/brand"],
   },
 ];

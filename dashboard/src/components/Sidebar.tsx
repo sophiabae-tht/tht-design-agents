@@ -1,8 +1,8 @@
 "use client";
 
-import { FolderSimple, Plus, Robot, SignOut, SquaresFour, Tray } from "@phosphor-icons/react";
+import { FolderSimple, Plus, Question, Robot, SignOut, SquaresFour, Tray } from "@phosphor-icons/react";
 import { NO_TICKET } from "@/lib/types";
-import { AGENTS_VIEW, NEW_PROJECT, STATUS_LABEL, ago, linkSummary, type DashboardState } from "./shared";
+import { AGENTS_VIEW, HELP_VIEW, NEW_PROJECT, STATUS_LABEL, ago, linkSummary, type DashboardState } from "./shared";
 
 /** Left column: system views, then projects. */
 export default function Sidebar({
@@ -47,6 +47,9 @@ export default function Sidebar({
             ) : null}
           </button>
         ) : null}
+        <button className={`navItem t-small ${selected === HELP_VIEW ? "active" : ""}`} onClick={() => onChoose(HELP_VIEW)}>
+          <span className="navLabel"><Question size={18} weight="bold" aria-hidden="true" />How to use</span>
+        </button>
       </nav>
 
       <div className="sideHead">

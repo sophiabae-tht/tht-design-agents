@@ -15,7 +15,7 @@ import {
   StatTile,
   ago,
   linkSummary,
-  statusOf,
+  pipelineSteps,
   type DashboardState,
 } from "./shared";
 
@@ -92,15 +92,6 @@ function ProjectCard({
   );
 }
 
-function stepState(command: string, sessions: Session[], queue: Detail["queue"]) {
-  const latest = sessions.filter((s) => s.command === command).sort((a, b) => b.updatedAt - a.updatedAt)[0];
-  const q = queue.find((x) => x.command === command && (x.status === "queued" || x.status === "launched"));
-  if (q) return { st: q.status === "queued" ? "queued" : "launched", latest, q };
-  if (!latest) return { st: "none", latest, q };
-  const s = statusOf(latest);
-  return { st: s === "idle" || s === "ended" ? "done" : s, latest, q };
-}
-
 function PipelinePane({
   project,
   detail,
@@ -119,7 +110,7 @@ function PipelinePane({
   const sessions = detail?.sessions ?? [];
   const queue = detail?.queue ?? [];
   const canQueue = !!project?.links.length;
-  const steps = PIPELINE.map((p) => ({ p, ...stepState(p.command, sessions, queue) }));
+  const steps = pipelineSteps(sessions, queue);
   const doneCount = steps.filter((x) => x.st === "done").length;
   const queuedHere = queue.filter((q) => q.status === "queued");
   const other = sessions.filter((s) => !PIPELINE.some((p) => p.command === s.command)).sort((a, b) => b.updatedAt - a.updatedAt);
@@ -269,15 +260,25 @@ export function ProjectView({
   );
 }
 
-/** Sessions that never mentioned a ticket or Figma link. */
-export function UnfiledView({ detail, now }: { detail?: Detail; now: number }) {
+/** Sessions that never mentioned a ticket or Figma link. Each can be filed under a project by hand. */
+export function UnfiledView({
+  detail,
+  now,
+  projects,
+  onMove,
+}: {
+  detail?: Detail;
+  now: number;
+  projects: TicketSummary[];
+  onMove: (sessionId: string, target: string) => void;
+}) {
   const sessions = [...(detail?.sessions ?? [])].sort((a, b) => b.updatedAt - a.updatedAt);
   return (
     <div className="view">
       <PageHeader
         crumbs={["Design agents"]}
         title="Unfiled sessions"
-        meta="Sessions with no ticket or Figma link yet."
+        meta="Sessions with no ticket or Figma link yet. Move one into a project, or start a new project from it."
       />
       <div className="panes two">
         <section className="pane" aria-labelledby="unfiledTitle">
@@ -286,7 +287,15 @@ export function UnfiledView({ detail, now }: { detail?: Detail; now: number }) {
             <span className="countBadge t-tiny">{sessions.length}</span>
           </header>
           <div className="scroll paneScroll">
-            {sessions.length ? <div className="cards">{sessions.map((s) => <SessionCard key={s.id} s={s} now={now} />)}</div> : <Empty>None.</Empty>}
+            {sessions.length ? (
+              <div className="cards">
+                {sessions.map((s) => (
+                  <SessionCard key={s.id} s={s} now={now} actions={<MoveSession sessionId={s.id} projects={projects} onMove={onMove} />} />
+                ))}
+              </div>
+            ) : (
+              <Empty>None.</Empty>
+            )}
           </div>
         </section>
         <ActivityPane detail={detail} />
@@ -295,3 +304,28 @@ export function UnfiledView({ detail, now }: { detail?: Detail; now: number }) {
   );
 }
 
+export const NEW_FROM_SESSION = "__newFromSession";
+
+function MoveSession({ sessionId, projects, onMove }: { sessionId: string; projects: TicketSummary[]; onMove: (sessionId: string, target: string) => void }) {
+  return (
+    <label className="moveSession">
+      <span className="t-upper c-weaker">Move to</span>
+      <select
+        className="btn xs"
+        value=""
+        aria-label="Move this session to a project"
+        onChange={(e) => e.target.value && onMove(sessionId, e.target.value)}
+      >
+        <option value="">Choose a project…</option>
+        <option value={NEW_FROM_SESSION}>New project…</option>
+        {projects.length ? (
+          <optgroup label="Projects">
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </optgroup>
+        ) : null}
+      </select>
+    </label>
+  );
+}

@@ -5,6 +5,7 @@ import {
   DEFAULT_MAX_PARALLEL,
   EDITING_COMMANDS,
   NO_TICKET,
+  OPEN_COMMAND,
   QUEUEABLE,
   STALE_MS,
   type ActivityEvent,
@@ -333,6 +334,7 @@ function parseQueue(raw: Record<string, unknown> | null): QueueItem | null {
     sessionId: str(raw.sessionId) || undefined,
     released: raw.released === 1 || raw.released === "1" || raw.released === true,
     held: raw.held === 1 || raw.held === "1" || raw.held === true,
+    priority: raw.priority === 1 || raw.priority === "1" || raw.priority === true,
   };
 }
 
@@ -544,6 +546,39 @@ export async function renameProject(pid: string, name: string) {
   await saveProject({ ...pr, name: n }, []);
 }
 
+/**
+ * File a session under a project by hand (e.g. from Unfiled sessions). Its activity moves with it,
+ * and later events keep it there, because ingest never moves a session out of a real project.
+ */
+export async function moveSession(sessionId: string, pid: string) {
+  if (!isProjectId(pid)) throw new Error("Pick a project");
+  const pr = await getProject(pid);
+  if (!pr) throw new Error("Project not found");
+  const r = redis();
+  const cur = await r.hgetall<Record<string, unknown>>(K.session(sessionId));
+  if (!cur?.id) throw new Error("Session not found");
+  const from = str(cur.ticket) ?? NO_TICKET;
+  if (from === pid) return;
+
+  // Upstash returns stored JSON already parsed; re-stringifying gives back the stored string for LREM.
+  const parse = (e: unknown) => (typeof e === "string" ? JSON.parse(e) : e) as ActivityEvent;
+  const [fromRaw, toRaw] = await Promise.all([r.lrange<unknown>(K.ticketEvents(from), 0, -1), r.lrange<unknown>(K.ticketEvents(pid), 0, -1)]);
+  const moved = fromRaw.map(parse).filter((e) => e.sessionId === sessionId);
+
+  const p = r.pipeline();
+  p.hset(K.session(sessionId), { ticket: pid });
+  p.srem(K.ticketSessions(from), sessionId);
+  p.sadd(K.ticketSessions(pid), sessionId);
+  p.zadd(K.tickets, { score: Date.now(), member: pid });
+  for (const e of moved) p.lrem(K.ticketEvents(from), 1, JSON.stringify(e));
+  if (moved.length) {
+    const merged = [...toRaw.map(parse), ...moved].sort((a, b) => b.ts - a.ts).slice(0, 150);
+    p.del(K.ticketEvents(pid));
+    p.rpush(K.ticketEvents(pid), ...merged.map((e) => JSON.stringify(e)));
+  }
+  await p.exec();
+}
+
 export function validateCommand(ticket: string, command: string, args?: string) {
   if (!isProjectId(ticket)) throw new Error("Pick a project first");
   if (!QUEUEABLE.has(command)) throw new Error(`/${command} can't be queued from the dashboard`);
@@ -567,6 +602,25 @@ export async function enqueue(ticket: string, command: string, args?: string): P
   p.rpush(K.queueList, item.id);
   p.zadd(K.queueAll, { score: item.createdAt, member: item.id });
   p.zadd(K.tickets, { score: item.createdAt, member: ticket });
+  await p.exec();
+  return item;
+}
+
+/**
+ * Open a session for a project now: /intake when it has links, a plain session when it doesn't.
+ * It goes to the front of the line and starts even in Manual or Paused mode (Sophia just asked for it),
+ * but still waits for a free slot.
+ */
+export async function startProjectSession(pid: string): Promise<QueueItem> {
+  const pr = await getProject(pid);
+  if (!pr) throw new Error("Project not found");
+  const command = pr.links.length ? "intake" : OPEN_COMMAND;
+  const item: QueueItem = { id: crypto.randomUUID(), ticket: pid, command, status: "queued", createdAt: Date.now(), released: true, priority: true };
+  const p = redis().pipeline();
+  p.hset(K.queueItem(item.id), { ...item, args: "", released: 1, priority: 1 });
+  p.lpush(K.queueList, item.id);
+  p.zadd(K.queueAll, { score: item.createdAt, member: item.id });
+  p.zadd(K.tickets, { score: item.createdAt, member: pid });
   await p.exec();
   return item;
 }
@@ -670,7 +724,7 @@ export async function claim(max: number): Promise<QueueItem | null> {
     if (isActive(s) && s.command && EDITING_COMMANDS.has(s.command)) editing.add(s.ticket);
   }
   for (const q of queue) if (isLaunching(q) && EDITING_COMMANDS.has(q.command)) editing.add(q.ticket);
-  if (mode === "paused") return null;
+  const paused = mode === "paused";
   if (slotsInUse(sessions, queue) >= max) return null;
   const manual = mode === "manual";
   const now = Date.now();
@@ -679,11 +733,12 @@ export async function claim(max: number): Promise<QueueItem | null> {
     const q = byId.get(id);
     if (!q || q.status !== "queued") continue;
     if (q.held) continue;
+    if (paused && !q.priority) continue;
     if (manual && !q.released) continue;
     if (EDITING_COMMANDS.has(q.command) && editing.has(q.ticket)) continue;
     const p = r.pipeline();
     const pr = await getProject(q.ticket);
-    if (!pr || !pr.links.length) {
+    if (!pr || (!pr.links.length && q.command !== OPEN_COMMAND)) {
       // Project deleted or emptied since it was queued: drop the item.
       await r.hset(K.queueItem(id), { status: "cancelled" });
       await r.lrem(K.queueList, 0, id);

@@ -1,6 +1,6 @@
 "use client";
 
-import type { OpenIn, QueueMode, Session } from "@/lib/types";
+import type { OpenIn, QueueItem, QueueMode, Session } from "@/lib/types";
 import { NO_TICKET } from "@/lib/types";
 import { ArrowRight, CheckCircle, Play, Plus, Rows, TerminalWindow, Tray, WarningCircle } from "@phosphor-icons/react";
 import { QueueList } from "./Queue";
@@ -15,6 +15,7 @@ import {
   agentStatus,
   ago,
   clock,
+  pipelineSteps,
   statusOf,
   useName,
   type AgentInfo,
@@ -146,66 +147,120 @@ function MetricTile({ label, value, chip, note, tone }: { label: string; value: 
   );
 }
 
-function TodayCard({ sessions, now, onOpen }: { sessions: Session[]; now: number; onOpen: (id: string) => void }) {
+function duration(ms: number) {
+  const m = Math.round(ms / 60_000);
+  if (m < 1) return "<1m";
+  if (m < 60) return `${m}m`;
+  return `${Math.floor(m / 60)}h ${m % 60 ? `${m % 60}m` : ""}`.trim();
+}
+
+const RUN_META: Record<string, { label: string; tone: string }> = {
+  waiting: { label: "Needs you", tone: "waiting" },
+  running: { label: "Working", tone: "running" },
+  starting: { label: "Starting", tone: "running" },
+  failed: { label: "Failed", tone: "failed" },
+  stale: { label: "Stalled", tone: "stale" },
+  idle: { label: "Done", tone: "done" },
+  ended: { label: "Done", tone: "done" },
+};
+
+// What to look at first: anything waiting on you, then live work, then problems, then finished runs.
+const RUN_ORDER: Record<string, number> = { waiting: 0, running: 1, failed: 2, stale: 3, done: 4 };
+const STEP_LABEL: Record<string, string> = {
+  done: "done", running: "working", starting: "starting", waiting: "needs you", failed: "failed", stale: "stalled", queued: "queued", launched: "opening", none: "not started",
+};
+
+/** A project's pipeline as one dot per step, with this run's step ringed. */
+function PipelineDots({ sessions, queue, current }: { sessions: Session[]; queue: QueueItem[]; current?: string }) {
+  const steps = pipelineSteps(sessions, queue);
+  const done = steps.filter((x) => x.st === "done").length;
+  const label = `Pipeline ${done} of ${steps.length} done: ${steps.map((x) => `${x.p.label} ${STEP_LABEL[x.st] ?? x.st}`).join(", ")}`;
+  return (
+    <span className="runPipe" role="img" aria-label={label} title={label}>
+      <span className="pipeDots" aria-hidden="true">
+        {steps.map((x) => (
+          <span key={x.p.command} className={`pipeDot ${x.st} ${x.p.command === current ? "current" : ""}`} />
+        ))}
+      </span>
+      <span className="t-tiny c-weaker nowrap">{done}/{steps.length}</span>
+    </span>
+  );
+}
+
+/** Today's runs as a list: what each one is, where its project stands, its state and how long it took. */
+function TodayCard({ sessions, queue, now, onOpen }: { sessions: Session[]; queue: QueueItem[]; now: number; onOpen: (id: string) => void }) {
   const nameOf = useName();
   const midnight = new Date(now).setHours(0, 0, 0, 0);
-  const today = sessions.filter((s) => s.updatedAt >= midnight).filter((s) => primaryAgent(s) || s.command);
-  const startH = Math.min(8, ...today.map((s) => new Date(Math.max(s.startedAt, midnight)).getHours()));
-  const endH = Math.max(18, new Date(now).getHours() + 1);
-  const t0 = midnight + startH * 3600_000;
-  const span = (endH - startH) * 3600_000;
-  const pct = (t: number) => Math.max(0, Math.min(100, ((t - t0) / span) * 100));
+  const runs = sessions
+    .filter((s) => s.updatedAt >= midnight)
+    .filter((s) => primaryAgent(s) || s.command)
+    .map((s) => ({ s, meta: RUN_META[statusOf(s)] ?? RUN_META.idle }))
+    .sort((a, b) => (RUN_ORDER[a.meta.tone] ?? 9) - (RUN_ORDER[b.meta.tone] ?? 9) || b.s.updatedAt - a.s.updatedAt);
 
-  // Stack runs into lanes so blocks never overlap.
-  const lanes: number[] = [];
-  const blocks = [...today]
-    .sort((a, b) => a.startedAt - b.startedAt)
-    .map((s) => {
-      const start = pct(Math.max(s.startedAt, t0));
-      const active = !s.stale && (s.status === "running" || s.status === "waiting" || s.status === "starting");
-      const end = Math.max(start + 7, pct(active ? now : s.updatedAt));
-      let lane = lanes.findIndex((x) => x <= start);
-      if (lane < 0) lane = lanes.length;
-      lanes[lane] = end + 1;
-      return { s, start, end: Math.min(100, end), lane, agent: primaryAgent(s), st: statusOf(s) };
-    })
-    .filter((b) => b.lane < 3);
-  const ticks: number[] = [];
-  for (let h = startH; h <= endH; h += 2) ticks.push(h);
-  const label = (h: number) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
+  const counts = runs.reduce<Record<string, number>>((acc, r) => ({ ...acc, [r.meta.tone]: (acc[r.meta.tone] ?? 0) + 1 }), {});
+  // The counts double as the legend: each carries the dot its rows use.
+  const summary: { tone: string; text: string }[] = [
+    { tone: "waiting", text: `${counts.waiting ?? 0} need${counts.waiting === 1 ? "s" : ""} you` },
+    { tone: "running", text: `${counts.running ?? 0} working` },
+    { tone: "failed", text: `${counts.failed ?? 0} failed` },
+    { tone: "stale", text: `${counts.stale ?? 0} stalled` },
+    { tone: "done", text: `${counts.done ?? 0} done` },
+  ].filter((c) => counts[c.tone]);
 
   return (
     <section className="tile today" aria-labelledby="todayTitle">
-      <header className="tileHead">
-        <div>
-          <h2 id="todayTitle" className="t-h4">Today</h2>
-          <p className="t-tiny c-weaker">{plural(today.length, "run", "runs")}</p>
-        </div>
+      <header className="todayHead">
+        <h2 id="todayTitle" className="t-h4">Today</h2>
+        <p className="todaySub t-tiny c-weaker">
+          <span>{plural(runs.length, "run", "runs")}</span>
+          {summary.map((c) => (
+            <span key={c.tone} className="nowrap"><span className={`swatch ${c.tone}`} aria-hidden="true" />{c.text}</span>
+          ))}
+        </p>
       </header>
-      <div className="timeline">
-        <div className="lanes" style={{ height: `${Math.max(1, Math.min(3, lanes.length)) * 40}px` }}>
-          {blocks.map((b) => (
-            <button
-              key={b.s.id}
-              className={`block ${b.agent?.tone ?? "slate"} ${b.st}`}
-              style={{ left: `${b.start}%`, width: `${b.end - b.start}%`, top: `${b.lane * 40}px` }}
-              onClick={() => onOpen(b.s.ticket)}
-              title={`${b.s.command ? `/${b.s.command}` : "Session"} · ${b.s.ticket === NO_TICKET ? "Unfiled" : nameOf(b.s.ticket)} · ${clock(b.s.startedAt)}`}
-            >
-              <span className="t-tiny truncate">{b.s.command ? `/${b.s.command}` : b.agent?.name ?? "Session"}</span>
-            </button>
-          ))}
-          {!blocks.length ? <Empty>No runs yet today.</Empty> : null}
-        </div>
-        <div className="nowLine" style={{ left: `${pct(now)}%` }}>
-          <span className="nowChip t-tiny">Now {clock(now)}</span>
-        </div>
-        <div className="ticks">
-          {ticks.map((h) => (
-            <span key={h} className="t-tiny c-weaker" style={{ left: `${pct(midnight + h * 3600_000)}%` }}>{label(h)}</span>
-          ))}
-        </div>
-      </div>
+
+      {runs.length ? (
+        <ol className="runRows scroll">
+          {runs.map(({ s, meta }) => {
+            const active = meta.tone === "running" || meta.tone === "waiting";
+            const unfiled = s.ticket === NO_TICKET;
+            const project = unfiled ? "Unfiled" : nameOf(s.ticket);
+            const label = s.command ? `/${s.command}` : primaryAgent(s)?.name ?? "Session";
+            const timing =
+              meta.tone === "waiting"
+                ? `since ${clock(s.updatedAt)}`
+                : active
+                  ? `${duration(now - s.startedAt)} so far`
+                  : `${duration(s.updatedAt - s.startedAt)} · ${clock(s.updatedAt)}`;
+            return (
+              <li key={s.id}>
+                <button className={`runItem ${meta.tone}`} onClick={() => onOpen(s.ticket)} title={`${label} · ${project} · started ${clock(s.startedAt)}`}>
+                  <span className={`swatch ${meta.tone}`} aria-hidden="true" />
+                  <span className="runLabel">
+                    <span className="runTitle">
+                      <span className="t-small c-strong nowrap">{label}</span>
+                      <span className="t-tiny c-weaker truncate">{project}</span>
+                    </span>
+                    {unfiled ? null : (
+                      <PipelineDots
+                        sessions={sessions.filter((x) => x.ticket === s.ticket)}
+                        queue={queue.filter((q) => q.ticket === s.ticket)}
+                        current={s.command}
+                      />
+                    )}
+                  </span>
+                  <span className="runMeta">
+                    <span className={`t-tiny runState ${meta.tone}`}>{meta.label}</span>
+                    <span className="t-tiny c-weaker">{timing}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <Empty>No runs yet today.</Empty>
+      )}
     </section>
   );
 }
@@ -353,7 +408,7 @@ export default function Overview({
           note={`${state.queueRunningCount}/${state.maxParallel} slots in use`}
           tone="sky"
         />
-        <TodayCard sessions={recent} now={now} onOpen={onOpen} />
+        <TodayCard sessions={recent} queue={state.queued} now={now} onOpen={onOpen} />
         <UpNextCard state={state} onOpen={onOpen} onSetMode={onSetMode} onStartNext={onStartNext} onSetOpenIn={onSetOpenIn} />
         <TeamCard sessions={recent} now={now} onOpen={onOpen} />
       </div>
