@@ -1,7 +1,7 @@
 "use client";
 
 import type { Session } from "@/lib/types";
-import { Dot, Pill, ago, clock, statusOf, useName } from "./shared";
+import { Dot, Pill, ago, appLabel, clock, statusOf, useName, useOpenIn, windowWord } from "./shared";
 
 const AGENTS_SHOWN = 3;
 
@@ -21,6 +21,9 @@ export default function SessionCard({
   actions?: React.ReactNode;
 }) {
   const nameOf = useName();
+  // Where this session really opened when the runner reported it; otherwise the Opens in setting.
+  const configured = useOpenIn();
+  const app = s.openedIn ? appLabel(s.openedIn) : configured;
   const st = statusOf(s);
   const active = st === "running" || st === "waiting";
   // Only named agents (auditor, redesigner…). Unnamed helpers the app runs in the background are noise.
@@ -41,7 +44,7 @@ export default function SessionCard({
       </header>
 
       {s.waitingReason && st === "waiting" ? (
-        <p className="callout t-tiny">{s.waitingReason} · in cmux</p>
+        <p className="callout t-tiny">{s.waitingReason.replace(/\.?\s*Answer in its session\.?$/, "")} · answer in its {app} {windowWord(app)}</p>
       ) : null}
 
       {s.tool && active ? (

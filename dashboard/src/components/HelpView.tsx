@@ -1,6 +1,6 @@
 "use client";
 
-import { PageHeader, Panel } from "./shared";
+import { PageHeader, Panel, useOpenIn, windowWord} from "./shared";
 
 const PIPELINE: { cmd: string; does: string; waits: string }[] = [
   { cmd: "/intake", does: "Turns the ticket, Figma frames and Slack threads into a brief and lists what's missing.", waits: "Posting the brief to Linear." },
@@ -16,6 +16,7 @@ const PIPELINE: { cmd: string; does: string; waits: string }[] = [
 
 /** Static guide: how projects, the pipeline, the queue and approvals work. */
 export default function HelpView() {
+  const app = useOpenIn();
   return (
     <div className="view">
       <PageHeader crumbs={["Design agents"]} title="How to use" meta="Start a project, run the pipeline, and know what waits for you." />
@@ -41,7 +42,7 @@ export default function HelpView() {
           </ol>
           <p className="t-tiny c-weaker">Usual order: intake → build → feedback → revise (repeat) → adapt → export → preflight → close.</p>
           <p className="t-tiny c-weak">
-            <strong className="c-strong">All at once:</strong> <code className="tag">/pipeline DES-123</code>, or <strong className="c-strong">Run pipeline</strong> on a project page, runs the project&apos;s chosen steps in one session. It only stops when you have something to decide: missing brief info, a failed compliance check, the change list, formats, the send, or no reviewer feedback yet. When it stops, the project shows <strong className="c-strong">Needs you</strong>; answer in its cmux window and it carries on. Approvals inside a step (every Figma edit, comments, messages) are still asked one by one. To resume a run you closed, use the command it gives you, e.g. <code className="tag">/pipeline DES-123 from feedback</code>. Add <code className="tag">to export</code> to stop early.
+            <strong className="c-strong">All at once:</strong> <code className="tag">/pipeline DES-123</code>, or <strong className="c-strong">Run pipeline</strong> on a project page, runs the project&apos;s chosen steps in one session. It only stops when you have something to decide: missing brief info, a failed compliance check, the change list, formats, the send, or no reviewer feedback yet. When it stops, the project shows <strong className="c-strong">Needs you</strong>; answer in its {app} {windowWord(app)} and it carries on. Approvals inside a step (every Figma edit, comments, messages) are still asked one by one. To resume a run you closed, use the command it gives you, e.g. <code className="tag">/pipeline DES-123 from feedback</code>. Add <code className="tag">to export</code> to stop early.
           </p>
           <p className="t-tiny c-weak">
             <strong className="c-strong">Choose the steps:</strong> on a project page, uncheck a step to leave it out of that project&apos;s <code className="tag">/pipeline</code>. <code className="tag">/full DES-123</code>, or <strong className="c-strong">Run all steps</strong>, runs every step regardless.
@@ -50,7 +51,7 @@ export default function HelpView() {
 
         <Panel id="helpQueue" title="3. The queue" description="Queued steps open on your Mac, so you answer approvals there.">
           <ul className="helpSteps t-tiny c-weak">
-            <li>The queue runner opens each step in cmux (or Terminal). Up to 3 run at once; the rest wait in order.</li>
+            <li>The queue runner opens each step in {app}, as set under <strong className="c-strong">Opens in</strong> on the Overview. Up to 3 run at once; the rest wait in order.</li>
             <li>Read-only steps run side by side. Build, revise and adapt wait for each other within a project.</li>
             <li><strong className="c-strong">Auto</strong> starts the next step when a slot frees. <strong className="c-strong">Manual</strong> waits for Start next. <strong className="c-strong">Paused</strong> holds everything.</li>
             <li>Drag or use Top / Up / Down to reorder. Pause a single step to hold it in line.</li>

@@ -31,7 +31,7 @@ import {
   XCircle,
   type Icon,
 } from "@phosphor-icons/react";
-import type { ActivityEvent, OpenIn, ProjectLink, QueueItem, QueueMode, Session, TicketSummary } from "@/lib/types";
+import type { ActivityEvent, OpenIn, RunnerNotice, ProjectLink, QueueItem, QueueMode, Session, TicketSummary } from "@/lib/types";
 import { PIPELINE, PIPELINE_RUNS } from "@/lib/types";
 
 // ---------- pipeline ----------
@@ -111,6 +111,8 @@ export interface DashboardState {
   openIn: OpenIn;
   queued: QueueItem[];
   detail?: { id: string; sessions: Session[]; events: ActivityEvent[]; queue: QueueItem[] };
+  /** Recent messages from the queue runner, e.g. cmux refused and a session opened in Terminal. */
+  notices?: RunnerNotice[];
 }
 
 /** Pseudo-selections for views that aren't projects. */
@@ -317,6 +319,13 @@ export function linkSummary(links: ProjectLink[]) {
 /** Project ID → display name, so every component shows the same names. */
 export const NamesContext = createContext<(id: string) => string>((id) => id);
 export const useName = () => useContext(NamesContext);
+
+/** Where sessions open (the "Opens in" setting on the Overview), as a display name: "cmux" or "Terminal". */
+export const OpenInContext = createContext<OpenIn>("cmux");
+export const appLabel = (o?: OpenIn) => (o === "terminal" ? "Terminal" : "cmux");
+export const useOpenIn = () => appLabel(useContext(OpenInContext));
+/** What Sophia calls one session's place in that app. */
+export const windowWord = (app: string) => (app === "cmux" ? "workspace" : "window");
 
 export interface QueueControls {
   order: string[];

@@ -139,19 +139,45 @@ async function openCmux(item) {
   if (wantsFocus(item)) await run("open", ["-a", "cmux"]).catch(() => {});
 }
 
+/** Plain-words reason cmux turned us away, for the dashboard's system note. */
+function cmuxReason(e) {
+  const t = String(e);
+  if (/password mode is enabled but no socket password/i.test(t)) return "cmux wants a socket password and none is set in its Settings";
+  if (/password|auth/i.test(t)) return "cmux didn't accept the socket password; check CMUX_SOCKET_PASSWORD in ~/.config/tht-agent-dashboard/env";
+  if (/didn't start|No live cmux socket/i.test(t)) return "cmux wasn't running and didn't start in time";
+  if (/denied/i.test(t)) return "cmux denied access";
+  return "cmux refused the request";
+}
+
+/** Opens the item and returns where it opened, plus a note for Sophia when it couldn't use her chosen app. */
 async function openItem(item) {
   // The dashboard's "Opens in" choice wins; the env file is the fallback for older dashboards.
   const target = item.openIn === "terminal" || item.openIn === "cmux" ? item.openIn : OPEN_IN;
+  let note = "";
   if (target === "cmux") {
     try {
       await openCmux(item);
-      return "cmux";
+      return { where: "cmux", note };
     } catch (e) {
       log(`cmux refused (${tail(e)}); opening Terminal instead`);
+      const what = item.command === OPEN ? `the session for ${nameFor(item)}` : `/${item.command} for ${nameFor(item)}`;
+      note = `${cmuxReason(e)}, so ${what} opened in Terminal instead.`;
     }
   }
   await openTerminal(item);
-  return "Terminal";
+  return { where: "terminal", note };
+}
+
+/** Tell the dashboard where the item opened. Best effort: a failure here never stops the runner. */
+async function reportOpened(item, where, note) {
+  await fetch(`${URL_BASE}/api/queue/${item.id}/opened`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${env.INGEST_TOKEN}` },
+    body: JSON.stringify({ openedIn: where, note }),
+    signal: AbortSignal.timeout(10_000),
+  })
+    .then((r) => (r.ok ? null : log(`couldn't report where ${item.id} opened: HTTP ${r.status}`)))
+    .catch((e) => log(`couldn't report where ${item.id} opened: ${tail(e)}`));
 }
 
 async function tick() {
@@ -179,8 +205,9 @@ async function tick() {
     log("refused an item that failed validation", JSON.stringify(item));
     return true;
   }
-  const where = await openItem(item);
-  log(`opened ${item.command === OPEN ? `a session for ${item.ticket}` : promptFor(item)} in ${where} (${modeFor(item)})`);
+  const { where, note } = await openItem(item);
+  log(`opened ${item.command === OPEN ? `a session for ${item.ticket}` : promptFor(item)} in ${where === "cmux" ? "cmux" : "Terminal"} (${modeFor(item)})`);
+  await reportOpened(item, where, note);
   return true;
 }
 

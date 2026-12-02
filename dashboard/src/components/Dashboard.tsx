@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { NO_TICKET, type OpenIn, type ProjectLink, type QueueMode } from "@/lib/types";
 import AgentsView from "./AgentsView";
 import ArchiveView from "./ArchiveView";
@@ -8,7 +8,8 @@ import HelpView from "./HelpView";
 import NewProject from "./NewProject";
 import Overview from "./Overview";
 import { NEW_FROM_SESSION, ProjectView, UnfiledView } from "./ProjectView";
-import { AGENTS_VIEW, ARCHIVE_VIEW, HELP_VIEW, MODE_TEXT, NEW_PROJECT, NamesContext, QueueContext, type DashboardState } from "./shared";
+import { AGENTS_VIEW, ARCHIVE_VIEW, HELP_VIEW, MODE_TEXT, NEW_PROJECT, NamesContext,
+  OpenInContext, QueueContext, type DashboardState } from "./shared";
 import Sidebar from "./Sidebar";
 
 /** App shell: owns state, polling and actions; views below only render. */
@@ -16,7 +17,9 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
   const [state, setState] = useState<DashboardState | null>(null);
   const [selected, setSelected] = useState<string | undefined>(initialTicket);
   const [adaptArgs, setAdaptArgs] = useState("");
-  const [toast, setToast] = useState<{ text: string; err?: boolean } | null>(null);
+  /** note: a system note from the queue runner. It stays up longer and has a close button. */
+  const [toast, setToast] = useState<{ text: string; err?: boolean; note?: boolean } | null>(null);
+  const seenNotices = useRef<Set<string> | null>(null);
   const [loadError, setLoadError] = useState(false);
 
   const detailId = selected && selected !== NEW_PROJECT && selected !== AGENTS_VIEW && selected !== HELP_VIEW && selected !== ARCHIVE_VIEW ? selected : undefined;
@@ -50,9 +53,22 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
 
   useEffect(() => {
     if (!toast) return;
-    const id = setTimeout(() => setToast(null), 3500);
+    const id = setTimeout(() => setToast(null), toast.note ? 15000 : 3500);
     return () => clearTimeout(id);
   }, [toast]);
+
+  // Runner notices (cmux refused, so a session opened in Terminal): toast each new one once.
+  // On first load, only ones from the last 2 minutes, so a reload doesn't replay old news.
+  useEffect(() => {
+    const notices = state?.notices;
+    if (!notices) return;
+    const first = seenNotices.current === null;
+    const seen = (seenNotices.current ??= new Set());
+    const fresh = notices.filter((n) => !seen.has(n.id) && (!first || Date.now() - n.at < 2 * 60 * 1000));
+    for (const n of notices) seen.add(n.id);
+    const latest = fresh.sort((a, b) => b.at - a.at)[0];
+    if (latest) setToast({ text: latest.text, note: true });
+  }, [state?.notices]);
 
   const choose = (id?: string) => {
     setSelected(id);
@@ -213,6 +229,7 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
 
   return (
     <NamesContext.Provider value={nameOf}>
+      <OpenInContext.Provider value={state?.openIn ?? "cmux"}>
       <QueueContext.Provider
         value={{
           order: (state?.queued ?? []).map((q) => q.id),
@@ -231,8 +248,17 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
             </main>
           </div>
         </div>
-        {toast ? <div className={`toast t-tiny ${toast.err ? "err" : ""}`} role="status">{toast.text}</div> : null}
+        {toast ? (
+          <div className={`toast t-tiny ${toast.err ? "err" : ""} ${toast.note ? "note" : ""}`} role={toast.note ? "alert" : "status"}>
+            {toast.note ? <span className="t-upper toastLabel">System note</span> : null}
+            <span>{toast.text}</span>
+            {toast.note ? (
+              <button className="toastClose" onClick={() => setToast(null)} aria-label="Dismiss">×</button>
+            ) : null}
+          </div>
+        ) : null}
       </QueueContext.Provider>
+      </OpenInContext.Provider>
     </NamesContext.Provider>
   );
 }

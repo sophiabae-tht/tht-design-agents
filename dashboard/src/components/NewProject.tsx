@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Plus } from "@phosphor-icons/react";
-import { PageHeader, Panel } from "./shared";
+import { PageHeader, Panel, useOpenIn, windowWord} from "./shared";
 
 /** Create a project from a name and any mix of Linear tickets and Figma links. */
 export default function NewProject({
@@ -17,6 +17,7 @@ export default function NewProject({
   const [workFile, setWorkFile] = useState("");
   const [open, setOpen] = useState(true);
   const [busy, setBusy] = useState(false);
+  const app = useOpenIn();
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,7 +66,7 @@ export default function NewProject({
               <input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} />
               <span className="t-tiny">
                 <span className="c-strong">Open a session now</span>
-                <span className="c-weaker"> · {links.trim() ? "starts /intake" : "a plain session; add links to start with /intake"}, in a new cmux or Terminal window. Keep it open while the agents work.</span>
+                <span className="c-weaker"> · {links.trim() ? "starts /intake" : "a plain session; add links to start with /intake"}, in a new {app} {windowWord(app)}. Keep {app} open while the agents work.</span>
               </span>
             </label>
             <div className="formActions">

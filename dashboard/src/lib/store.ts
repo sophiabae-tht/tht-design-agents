@@ -14,6 +14,7 @@ import {
   type AgentRun,
   type IncomingEvent,
   type QueueItem,
+  type RunnerNotice,
   type Session,
   type SessionStatus,
   type OpenIn,
@@ -261,7 +262,7 @@ export async function ingest(e: IncomingEvent): Promise<void> {
       if (e.summary) upd.summary = clip(e.summary, 400)!;
       if (pipelineRun) {
         setStatus("waiting");
-        upd.waitingReason = "Pipeline paused for your go-ahead. Answer in its session";
+        upd.waitingReason = "Pipeline paused for your go-ahead";
         activity = "Waiting on you: pipeline paused";
       } else {
         setStatus("idle");
@@ -359,7 +360,17 @@ function parseQueue(raw: Record<string, unknown> | null): QueueItem | null {
     released: raw.released === 1 || raw.released === "1" || raw.released === true,
     held: raw.held === 1 || raw.held === "1" || raw.held === true,
     priority: raw.priority === 1 || raw.priority === "1" || raw.priority === true,
+    openedIn: raw.openedIn === "terminal" ? "terminal" : raw.openedIn === "cmux" ? "cmux" : undefined,
+    openNote: str(raw.openNote) || undefined,
   };
+}
+
+/** The runner reports where it opened a claimed item, and why when it fell back from the chosen app. */
+export async function markOpened(id: string, openedIn: unknown, note: unknown) {
+  if (openedIn !== "cmux" && openedIn !== "terminal") throw new Error("openedIn must be cmux or terminal");
+  const r = redis();
+  if (!(await r.exists(K.queueItem(id)))) throw new Error("Queue item not found");
+  await r.hset(K.queueItem(id), { openedIn, openNote: typeof note === "string" ? note.replace(/\s+/g, " ").trim().slice(0, 240) : "" });
 }
 
 /** Sessions updated in the last `sinceMs`, newest first. Keeps reads (and Upstash usage) small. */
@@ -475,6 +486,13 @@ export async function getState(selected?: string) {
     });
   }
 
+  // Where each queue-opened session really opened, and recent fallbacks to show as notices.
+  const openedBy = new Map(queue.filter((q) => q.openedIn).map((q) => [q.id, q.openedIn!]));
+  for (const s of sessions) if (s.queueId && openedBy.has(s.queueId)) s.openedIn = openedBy.get(s.queueId);
+  const notices: RunnerNotice[] = queue
+    .filter((q) => q.openNote && q.launchedAt && Date.now() - q.launchedAt < 15 * 60 * 1000)
+    .map((q) => ({ id: q.id, at: q.launchedAt!, text: q.openNote! }));
+
   const needsYou = sessions.filter((s) => s.status === "waiting" && !s.stale);
   const running = sessions.filter(isActive);
 
@@ -506,6 +524,7 @@ export async function getState(selected?: string) {
       .map((id) => queue.find((q) => q.id === String(id)))
       .filter((q): q is QueueItem => !!q && q.status === "queued"),
     detail,
+    notices,
   };
 }
 

@@ -14,10 +14,13 @@ import {
   Progress,
   StatTile,
   ago,
+  appLabel,
   currentStep,
   linkSummary,
   pipelineSteps,
   type DashboardState,
+  useOpenIn,
+  windowWord,
 } from "./shared";
 
 type Detail = NonNullable<DashboardState["detail"]>;
@@ -145,9 +148,11 @@ function PipelinePane({
   const next = steps.find((x) => x.st === "none" && chosen.includes(x.p.command));
   const nextAll = steps.find((x) => x.st === "none");
   // A /pipeline or /full session that's still open (working, or paused at a gate for Sophia) owns the run.
+  const app = useOpenIn();
   const openRun = sessions
     .filter((s) => s.command && PIPELINE_RUNS.has(s.command) && (s.status === "starting" || s.status === "running" || s.status === "waiting") && !s.stale)
     .sort((a, b) => b.updatedAt - a.updatedAt)[0];
+  const runApp = openRun?.openedIn ? appLabel(openRun.openedIn) : app;
   const openRunStep = openRun ? PIPELINE.find((p) => p.command === currentStep(openRun))?.label : undefined;
   const runBusy = !!openRun || queue.some((q) => PIPELINE_RUNS.has(q.command) && (q.status === "queued" || q.status === "launched"));
   const queuedHere = queue.filter((q) => q.status === "queued");
@@ -200,7 +205,7 @@ function PipelinePane({
       <Progress value={chosen.length ? doneCount / chosen.length : 0} />
       {openRun?.status === "waiting" ? (
         <p className="callout t-tiny">
-          /{openRun.command} paused{openRunStep ? ` after ${openRunStep}` : ""} for your go-ahead. Answer it in its session in cmux and it carries on with the next step. Nothing starts on its own.
+          /{openRun.command} paused{openRunStep ? ` after ${openRunStep}` : ""} for your go-ahead. Answer it in its {runApp} {windowWord(runApp)} (opened {new Date(openRun.startedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}) and it carries on. Open in {app} starts a separate, empty session.
         </p>
       ) : null}
 

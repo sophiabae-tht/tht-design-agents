@@ -17,6 +17,8 @@ export interface AgentRun {
 }
 
 export interface Session {
+  /** Where this session opened, when the queue runner opened it (from its queue item). */
+  openedIn?: OpenIn;
   id: string;
   ticket: string;
   workspace?: string;
@@ -58,6 +60,17 @@ export interface QueueItem {
   runMode?: RunMode;
   launchedAt?: number;
   sessionId?: string;
+  /** Reported by the runner after opening: where the session really opened (cmux can refuse, then it's Terminal). */
+  openedIn?: OpenIn;
+  /** Reported by the runner when it couldn't use the chosen app: why. */
+  openNote?: string;
+}
+
+/** A one-off message for Sophia from the queue runner, e.g. cmux refused and the session opened in Terminal. */
+export interface RunnerNotice {
+  id: string;
+  at: number;
+  text: string;
 }
 
 /**

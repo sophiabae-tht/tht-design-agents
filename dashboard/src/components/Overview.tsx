@@ -21,6 +21,9 @@ import {
   useName,
   type AgentInfo,
   type DashboardState,
+  appLabel,
+  useOpenIn,
+  windowWord,
 } from "./shared";
 
 const MODES: { mode: QueueMode; label: string }[] = [
@@ -81,6 +84,7 @@ function BriefCard({ state, onOpen }: { state: DashboardState; onOpen: (id: stri
 }
 
 function NeedsYouCard({ sessions, onOpen, now }: { sessions: Session[]; onOpen: (id: string) => void; now: number }) {
+  const app = useOpenIn();
   const nameOf = useName();
   const [top, ...rest] = sessions;
   const agent = top ? primaryAgent(top) : undefined;
@@ -107,7 +111,7 @@ function NeedsYouCard({ sessions, onOpen, now }: { sessions: Session[]; onOpen: 
             {top.waitingReason ? <p className="callout t-tiny">{top.waitingReason}</p> : null}
             <div className="needsButtons">
               <button className="btn primary" onClick={() => onOpen(top.ticket)}>Open project<ArrowRight size={16} weight="bold" /></button>
-              <span className="t-tiny c-weaker">Approve in its cmux workspace</span>
+              <span className="t-tiny c-weaker">Approve in its {top.openedIn ? appLabel(top.openedIn) : app} {windowWord(top.openedIn ? appLabel(top.openedIn) : app)}</span>
             </div>
           </div>
           {rest.length ? (
