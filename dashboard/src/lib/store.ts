@@ -190,6 +190,16 @@ export async function ingest(e: IncomingEvent): Promise<void> {
 
   // /pipeline and /full only end a turn at a gate (or at the end of the run), so a finished turn means Sophia is up.
   const pipelineRun = PIPELINE_RUNS.has(String(upd.command ?? cur.command ?? ""));
+  // Named agents still running in the background (started, no SubagentStop yet, within the last 2 hours).
+  // When the main turn ends while one works, the session is busy, not waiting on Sophia and not done.
+  const backgroundAgents = async () => {
+    if (e.event !== "Stop" && !(e.event === "Notification" && e.notificationType === "idle_prompt")) return [];
+    const all = await r.hgetall<Record<string, unknown>>(K.agents(e.sessionId));
+    return Object.values(all ?? {})
+      .map((v) => (typeof v === "string" ? (JSON.parse(v) as AgentRun) : (v as AgentRun)))
+      .filter((a) => a?.status === "running" && now - num(a.startedAt) < 2 * 60 * 60 * 1000);
+  };
+  const busy = await backgroundAgents();
 
   // The desktop app runs unnamed helper agents (session titles etc.). Only track named agents.
   const namedAgent = !!e.agentType && e.agentType !== "agent";
@@ -225,7 +235,7 @@ export async function ingest(e: IncomingEvent): Promise<void> {
     case "Notification": {
       const t = e.notificationType ?? "";
       if (t === "idle_prompt") {
-        if (pipelineRun && str(cur.status) === "waiting") break;
+        if (busy.length || (pipelineRun && str(cur.status) === "waiting")) break;
         setStatus("idle");
         upd.waitingReason = "";
       } else if (["permission_prompt", "agent_needs_input", "elicitation_dialog"].includes(t)) {
@@ -237,6 +247,9 @@ export async function ingest(e: IncomingEvent): Promise<void> {
     }
     case "SubagentStart":
       if (e.agentId && namedAgent) {
+        // An agent starting means work is under way again, even after a turn ended (background agents).
+        setStatus("running");
+        upd.waitingReason = "";
         agentUpdate = { id: e.agentId, type: e.agentType ?? "agent", status: "running", startedAt: now };
         upd.agent = e.agentType ?? "agent";
         activity = `${e.agentType ?? "Agent"} started`;
@@ -260,7 +273,12 @@ export async function ingest(e: IncomingEvent): Promise<void> {
     case "Stop":
       upd.tool = "";
       if (e.summary) upd.summary = clip(e.summary, 400)!;
-      if (pipelineRun) {
+      if (busy.length) {
+        setStatus("running");
+        upd.waitingReason = "";
+        upd.agent = busy[0].type;
+        activity = `Working in the background: ${[...new Set(busy.map((a) => a.type))].join(", ")}`;
+      } else if (pipelineRun) {
         setStatus("waiting");
         upd.waitingReason = "Pipeline paused for your go-ahead";
         activity = "Waiting on you: pipeline paused";

@@ -7,6 +7,7 @@
  */
 import { createContext, useContext } from "react";
 import {
+  CircleNotch,
   ArrowRight,
   BookOpenText,
   Books,
@@ -454,6 +455,7 @@ export function PageHeader({
 
 function eventIcon(e: ActivityEvent): { tone: AgentInfo["tone"]; icon: Icon } {
   if (e.text.startsWith("Waiting on you")) return { tone: "amber", icon: WarningCircle };
+  if (e.text.startsWith("Working in the background")) return { tone: "brand", icon: CircleNotch };
   if (e.kind === "SubagentStart" || e.kind === "SubagentStop") {
     const a = AGENT_TEAM.find((x) => x.type === e.agent);
     if (a) return { tone: a.tone, icon: a.icon };
