@@ -24,6 +24,16 @@ Turn on the claude.ai connectors for **Linear, Notion, Figma and Slack** (claude
 | `/graphic [brief or ticket]` | 2–3 visual directions in the [SB] file |
 | `/brand [topic]` | Design-system proposal with mockups |
 
+## Dashboard
+
+`dashboard/` is the live status board: https://tht-design-agents.vercel.app. It shows each agent's status by Linear ticket and lets you queue pipeline steps.
+
+- **Reporting:** hooks in `.claude/settings.json` run `.claude/hooks/report-event.sh` and send a short status event for each session (session, agent, tool name, ticket; never prompts or tool inputs).
+- **Queue:** `scripts/queue-runner.mjs` runs on your Mac as a login job (`com.tht.agent-queue-runner`) and opens each queued command as a cmux workspace (or Terminal), up to 3 at once and one per ticket. Log: `~/Library/Logs/tht-queue-runner.log`.
+- **Secrets:** `~/.config/tht-agent-dashboard/env`, never committed.
+- **Run it locally:** `cd dashboard && npm run dev:local`, then open http://localhost:3000.
+- **Deploys:** Vercel project `tht-design-agents` (THT team), Root Directory `dashboard`.
+
 ## Status
 
 Phase 0. The auditor is written in full; the other agents are first drafts marked DRAFT in their descriptions.

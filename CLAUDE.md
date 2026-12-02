@@ -1,6 +1,6 @@
 # tht-design-agents
 
-Design agents for Thrive client collateral. This repo holds only instructions and configuration. The agents prepare; Sophia decides. Nothing is sent, posted, or changed in the official file without her approval.
+Design agents for Thrive client collateral. This repo holds the agents' instructions and configuration, plus `dashboard/`, the status dashboard that shows them working. The agents prepare; Sophia decides. Nothing is sent, posted, or changed in the official file without her approval.
 
 ## Where things are
 
@@ -20,6 +20,7 @@ Design agents for Thrive client collateral. This repo holds only instructions an
 | Feedback Log | data source `collection://42af2767-0992-8140-8785-000b512ae066` (Piece relates to Collateral Library) |
 | Brand Proposals | data source `collection://42af2767-0992-81ae-8b7d-000bc775698a` |
 | Requesters | Susanna Sensing, Regan Clay, Daisy Bourne |
+| Agent dashboard | `dashboard/` (Next.js), live at https://tht-design-agents.vercel.app. Fed by `.claude/hooks/report-event.*`; queued commands opened by `scripts/queue-runner.mjs` |
 
 ## Ground rules
 
@@ -37,6 +38,8 @@ Design agents for Thrive client collateral. This repo holds only instructions an
 - Look up Linear tickets by the Client Collateral project, not by team. Linear is read-only apart from approved comments.
 - Never put member details in Linear, Figma, Slack, or Notion. Collateral never needs them.
 - Figma tools: call `create_session` once per task before other Figma file tools, and reuse its sessionId.
+- `dashboard/` is app code. Collateral agents never read, edit, or run it; only work on it when Sophia asks for dashboard changes.
+- Never commit, push, or deploy. Sophia does that herself.
 
 ## Approvals
 
