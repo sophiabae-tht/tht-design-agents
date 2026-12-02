@@ -298,12 +298,11 @@ input::placeholder, textarea::placeholder { color: #6c7098; }
 .avatar.lg { width: 56px; height: 56px; border-radius: 16px; font-size: var(--fs-h4); line-height: 1.4; }
 .avatar.brand { background: linear-gradient(145deg, #8b95f3, #4754eb); }
 .avatar.violet { background: linear-gradient(145deg, #a996f6, #6b4fe0); }
-/* Status tones are soft: a light tint with the icon in the status color, no fill gradient or drop shadow.
-   Icon on tint is 4.5:1 or better. */
-.avatar.mint { background: #e4f4ea; color: #1f7a4a; box-shadow: inset 0 0 0 1px #cbe9d6; }
-.avatar.amber { background: #fbeedd; color: #a35a00; box-shadow: inset 0 0 0 1px #f3dcbc; }
+/* Done and needs-you are muted toward grey (like slate) so they don't shout. White icon is 3:1 or better at the middle. */
+.avatar.mint { background: linear-gradient(145deg, #9dbcaa, #4e7b62); }
+.avatar.amber { background: linear-gradient(145deg, #d2b38f, #8f683f); }
 .avatar.sky { background: linear-gradient(145deg, #7cc6f5, #2f8fd6); }
-.avatar.rose { background: #fbe9e7; color: #b42318; box-shadow: inset 0 0 0 1px #f4d2ce; }
+.avatar.rose { background: linear-gradient(145deg, #e0584d, #b42318); }
 .avatar.slate { background: linear-gradient(145deg, #a3a7c4, #62668c); }
 /* Agent identity gradients, all built the same way: deep shade at the top to a vivid lighter shade at the bottom, 180deg.
    Designer agents (Redesigner, Graphic designer, Brand designer) blend two hues; every other agent is one hue.
