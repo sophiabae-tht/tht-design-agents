@@ -22,15 +22,15 @@ It prints one line of JSON: `{"project", "name", "steps": [...], "all", "runMode
 - **acceptEdits** (the default, and what to use if the lookup gives no `runMode`): step by step. After each step, stop: summarize what the step did and what it found in a few lines, name the next step and its agent, and wait for Sophia's go-ahead in this session before starting it.
 - **auto**: the run carries on from one step to the next by itself. Print the one-line step header and a one-line result for each step and keep going.
 
-In both modes the run still stops at every stop listed under "Where the run stops for Sophia", and every approval inside a step is still asked for: any Figma write (always, and before any edit to the official Marketing Collateral file), Linear comments, Slack messages, Notion writes, and anything that leaves Thrive. Auto never means approving those on Sophia's behalf.
+In both modes the run still stops at every stop listed under "Where the run stops for Sophia", and every approval inside a step is still asked for: any Figma write outside the [SB] file (always before any edit to the official Marketing Collateral file), Linear comments, Slack messages, Notion writes, and anything that leaves Thrive. Auto never means approving those on Sophia's behalf.
 
 ## Steps
 
 | # | Step | What runs |
 |---|---|---|
 | 1 | intake | intake agent: brief and missing info |
-| 2 | build | redesigner: new version in the project's work file (work-file= in the arguments, or the [SB] file) |
-| 3 | compliance | compliance-reviewer on that version |
+| 2 | build | redesigner: redesign in two directions (System, and Stretch labeled proposed) from the source, the brief and every reader note in `references/notes/`, in the project's work file (work-file= in the arguments, or the [SB] file) |
+| 3 | compliance | compliance-reviewer on both directions |
 | 4 | feedback | feedback agent: one change list from Figma, Linear and Slack |
 | 5 | revise | redesigner applies only the items Sophia approved, as the next version, then compliance-reviewer |
 | 6 | adapter | adapter: sibling formats, then compliance-reviewer on each |
@@ -43,7 +43,7 @@ Arguments in plain words: `from <step>` starts there (default: the first step), 
 ## How to run it
 
 - Before each step, print one line counting only the steps being run, e.g. `Step 2 of 6 · Review`. Run the steps one at a time; never two at once.
-- Each agent keeps every approval it already has. A go-ahead at a stop below, or going straight on past one, only moves the run to the next step. It never approves a Figma write, a Linear comment, a Notion write, a Slack message or anything leaving Thrive. Those are still asked for one by one.
+- Each agent keeps every approval it already has. A go-ahead at a stop below, or going straight on past one, only moves the run to the next step. It never approves a Figma write outside the [SB] file, a Linear comment, a Notion write, a Slack message or anything leaving Thrive. Those are still asked for one by one.
 - Never skip a step silently. If a step doesn't apply (no adapt formats wanted, for example), say so and why, then move on.
 - If a step fails or a tool is unavailable, stop the run there. Don't work around it.
 
@@ -52,7 +52,7 @@ Arguments in plain words: `from <step>` starts there (default: the first step), 
 Stop only where Sophia has something to decide. When a step leaves nothing for her, say so in one line and go straight on. When you do stop, show what she needs and wait for her answer in this session before going on.
 
 1. **After intake.** Stop only if something that matters is missing or unclear: client, audience, required language, due date, or which frame to work on. Ask for it; don't build on guesses. If nothing is missing, print the brief in a few lines (job, audience, client rules that apply) and go on to the next step.
-2. **After review.** Stop only if compliance fails or flags something for Sophia to decide. Show the build and compliance reports, recommend fixing it as a revision (a new version, never an overwrite) and ask whether to go on. If it passes clean, print a one-line result and go on.
+2. **After review.** Always stop after a build: Sophia picks the direction. Show the redesigner's concepts and recommendation with frame names, and both compliance reports. If compliance failed or flagged something, recommend fixing it as a revision (a new version, never an overwrite). Ask which direction to take forward and whether to go on. Later steps (feedback, revise, adapter, exporter) work on the chosen direction only. When the run starts after build (`from feedback` or later), ask which direction if it isn't clear from the links.
 3. **Feedback.** Feedback needs reviewers to have seen the new version. If there's no feedback on it yet, end the run here: say the project is waiting on reviewers and give the command to resume, e.g. `/pipeline DES-123 from feedback`. If there is feedback, show the change list and wait for Sophia to mark each item apply, skip or ask.
 4. **Revise.** Apply only the items she marked apply. If none, say so and skip to the adapter step.
 5. **Adapt.** Use the formats in the arguments. With none, show the adapter's recommendation and ask which, if any, to build. Skip if she wants none.
