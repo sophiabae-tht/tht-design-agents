@@ -1,14 +1,17 @@
 #!/usr/bin/env node
-// Picks up commands queued on the agent dashboard and opens each in its own Terminal window,
-// so approvals and connector access stay on this Mac.
+// Picks up commands queued on the agent dashboard and opens each in its own cmux workspace
+// (or a Terminal window), so approvals and connector access stay on this Mac.
 // Limits (enforced by the dashboard): QUEUE_MAX runs at once, one active run per ticket.
 //
 //   node scripts/queue-runner.mjs          run forever (what launchd does)
 //   node scripts/queue-runner.mjs --once   claim at most one item, then exit
 //
-// Config: ~/.config/tht-agent-dashboard/env (DASHBOARD_URL, INGEST_TOKEN, QUEUE_MAX, WORKSPACE_DIR)
+// Config: ~/.config/tht-agent-dashboard/env
+//   DASHBOARD_URL, INGEST_TOKEN, QUEUE_MAX, WORKSPACE_DIR
+//   OPEN_IN=cmux|terminal (default: cmux if installed). If cmux refuses, the runner falls back to Terminal.
+//   CMUX_SOCKET_PASSWORD: only needed if cmux Settings > Automation is set to password mode.
 import { execFile } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,12 +46,60 @@ if (!/^[A-Za-z0-9 ._/-]+$/.test(WORKSPACE)) {
 
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
+const CMUX = "/Applications/cmux.app/Contents/Resources/bin/cmux";
+const OPEN_IN = env.OPEN_IN || (existsSync(CMUX) ? "cmux" : "terminal");
+
+const run = (file, args, extraEnv = {}) =>
+  new Promise((ok, fail) =>
+    execFile(file, args, { env: { ...process.env, ...extraEnv }, timeout: 20_000 }, (err, stdout, stderr) =>
+      err ? fail(new Error(`${err.message.split("\n")[0]} ${String(stderr).trim()}`)) : ok(stdout),
+    ),
+  );
+
+// Everything passed below was validated against strict patterns, so no quoting tricks can get through.
+const promptFor = (item) => `/${item.command} ${item.ticket}${item.args ? ` ${item.args}` : ""}`;
+
 function openTerminal(item) {
-  // Everything below was validated against strict patterns, so no quoting tricks can get through.
-  const prompt = `/${item.command} ${item.ticket}${item.args ? ` ${item.args}` : ""}`;
-  const shell = `cd '${WORKSPACE}' && THT_TICKET=${item.ticket} THT_QUEUE_ID=${item.id} claude '${prompt}'`;
+  const shell = `cd '${WORKSPACE}' && THT_TICKET=${item.ticket} THT_QUEUE_ID=${item.id} claude '${promptFor(item)}'`;
   const script = `tell application "Terminal"\n  activate\n  do script "${shell}"\nend tell`;
-  return new Promise((ok, fail) => execFile("osascript", ["-e", script], (err) => (err ? fail(err) : ok())));
+  return run("osascript", ["-e", script]);
+}
+
+async function openCmux(item) {
+  const args = [
+    "workspace", "create",
+    "--name", `${item.ticket} ${promptFor(item).split(" ")[0]}`,
+    "--description", `Queued from the agent dashboard: ${promptFor(item)}`,
+    "--cwd", WORKSPACE,
+    "--env", `THT_TICKET=${item.ticket}`,
+    "--env", `THT_QUEUE_ID=${item.id}`,
+    "--command", `claude '${promptFor(item)}'`,
+    "--focus", "false",
+  ];
+  const auth = env.CMUX_SOCKET_PASSWORD ? { CMUX_SOCKET_PASSWORD: env.CMUX_SOCKET_PASSWORD } : {};
+  try {
+    await run(CMUX, args, auth);
+  } catch (e) {
+    // cmux may not be running yet: start it, give it a moment, try once more.
+    if (!/denied/i.test(String(e))) {
+      await run("open", ["-a", "cmux"]).catch(() => {});
+      await new Promise((r) => setTimeout(r, 4000));
+      await run(CMUX, args, auth);
+    } else throw e;
+  }
+}
+
+async function openItem(item) {
+  if (OPEN_IN === "cmux") {
+    try {
+      await openCmux(item);
+      return "cmux";
+    } catch (e) {
+      log(`cmux refused (${String(e).slice(0, 160)}); opening Terminal instead`);
+    }
+  }
+  await openTerminal(item);
+  return "Terminal";
 }
 
 async function tick() {
@@ -67,8 +118,8 @@ async function tick() {
     log("refused an item that failed validation", JSON.stringify(item));
     return true;
   }
-  await openTerminal(item);
-  log(`opened /${item.command} ${item.ticket}${item.args ? ` ${item.args}` : ""}`);
+  const where = await openItem(item);
+  log(`opened ${promptFor(item)} in ${where}`);
   return true;
 }
 
@@ -80,7 +131,7 @@ if (process.argv.includes("--once")) {
       process.exitCode = 1;
     });
 } else {
-  log(`queue runner started · max ${MAX} at once · workspace ${WORKSPACE}`);
+  log(`queue runner started · max ${MAX} at once · opens in ${OPEN_IN} · workspace ${WORKSPACE}`);
   for (;;) {
     try {
       // Drain what's eligible now, then wait.
