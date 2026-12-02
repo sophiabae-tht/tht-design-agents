@@ -36,16 +36,16 @@ Arguments in plain words: `from <step>` starts there (default: the first step), 
 ## How to run it
 
 - Before each step, print one line counting only the steps being run, e.g. `Step 2 of 6 · Review`. Run the steps one at a time; never two at once.
-- Each agent keeps every approval it already has. A go-ahead at a gate below only moves the run to the next step. It never approves a Figma write, a Linear comment, a Notion write, a Slack message or anything leaving Thrive. Those are still asked for one by one.
+- Each agent keeps every approval it already has. A go-ahead at a stop below, or going straight on past one, only moves the run to the next step. It never approves a Figma write, a Linear comment, a Notion write, a Slack message or anything leaving Thrive. Those are still asked for one by one.
 - Never skip a step silently. If a step doesn't apply (no adapt formats wanted, for example), say so and why, then move on.
 - If a step fails or a tool is unavailable, stop the run there. Don't work around it.
 
 ## Where the run stops for Sophia
 
-Stop at each of these that is in the run, show what she needs, and wait for her answer in this session before going on:
+Stop only where Sophia has something to decide. When a step leaves nothing for her, say so in one line and go straight on. When you do stop, show what she needs and wait for her answer in this session before going on.
 
-1. **After intake.** Show the brief and the missing info. If something that matters is missing (client, audience, required language, due date), ask for it. Don't build on guesses. Continue on her go-ahead.
-2. **After review.** Show the build and compliance reports. If compliance fails, recommend fixing it as a revision (a new version, never an overwrite) and ask whether to go on.
+1. **After intake.** Stop only if something that matters is missing or unclear: client, audience, required language, due date, or which frame to work on. Ask for it; don't build on guesses. If nothing is missing, print the brief in a few lines (job, audience, client rules that apply) and go on to the next step.
+2. **After review.** Stop only if compliance fails or flags something for Sophia to decide. Show the build and compliance reports, recommend fixing it as a revision (a new version, never an overwrite) and ask whether to go on. If it passes clean, print a one-line result and go on.
 3. **Feedback.** Feedback needs reviewers to have seen the new version. If there's no feedback on it yet, end the run here: say the project is waiting on reviewers and give the command to resume, e.g. `/pipeline DES-123 from feedback`. If there is feedback, show the change list and wait for Sophia to mark each item apply, skip or ask.
 4. **Revise.** Apply only the items she marked apply. If none, say so and skip to adapt.
 5. **Adapt.** Use the formats in the arguments. With none, show the adapter's recommendation and ask which, if any, to build. Skip if she wants none.

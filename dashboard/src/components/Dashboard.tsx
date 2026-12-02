@@ -148,7 +148,7 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
   };
   const openSession = async (pid: string) => {
     const data = await send("POST", `/api/projects/${pid}/open`);
-    if (data) setToast({ text: `Opening a session in ${openInLabel}${(state?.queueRunningCount ?? 0) >= (state?.maxParallel ?? 3) ? " when a slot frees up" : ""}` });
+    if (data) setToast({ text: `Opening a session in ${openInLabel}${(state?.queueRunningCount ?? 0) >= (state?.maxParallel ?? 3) ? " when a slot frees up" : ""}. ${openInLabel} comes to the front when it's ready.` });
   };
   const setSteps = async (pid: string, steps: string[]) => {
     if (await send("PATCH", `/api/projects/${pid}`, { steps })) setToast({ text: `/pipeline runs ${steps.length} step${steps.length === 1 ? "" : "s"} for this project` });

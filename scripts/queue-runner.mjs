@@ -79,9 +79,13 @@ const nameFor = (item) => String(item.name || item.ticket || "Project").replace(
 
 function openTerminal(item) {
   const shell = `cd '${WORKSPACE}' && ${envFor(item)} THT_QUEUE_ID=${item.id} ${claudeFor(item)}`;
-  const script = `tell application "Terminal"\n  activate\n  do script "${shell}"\nend tell`;
+  const script = `tell application "Terminal"\n  ${wantsFocus(item) ? "activate\n  " : ""}do script "${shell}"\nend tell`;
   return run("osascript", ["-e", script]);
 }
+
+// Sessions Sophia asked for just now (Open in cmux, "Open a session now") come to the front.
+// Queued steps open in the background so they don't pull her out of what she's doing.
+const wantsFocus = (item) => item.command === OPEN || item.priority === true;
 
 async function openCmux(item) {
   const args = [
@@ -92,7 +96,7 @@ async function openCmux(item) {
     "--env", envFor(item),
     "--env", `THT_QUEUE_ID=${item.id}`,
     "--command", claudeFor(item),
-    "--focus", "false",
+    "--focus", wantsFocus(item) ? "true" : "false",
   ];
   const auth = env.CMUX_SOCKET_PASSWORD ? { CMUX_SOCKET_PASSWORD: env.CMUX_SOCKET_PASSWORD } : {};
   try {
@@ -105,6 +109,7 @@ async function openCmux(item) {
       await run(CMUX, args, auth);
     } else throw e;
   }
+  if (wantsFocus(item)) await run("open", ["-a", "cmux"]).catch(() => {});
 }
 
 async function openItem(item) {

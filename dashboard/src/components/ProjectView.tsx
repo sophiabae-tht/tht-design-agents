@@ -14,6 +14,7 @@ import {
   Progress,
   StatTile,
   ago,
+  currentStep,
   linkSummary,
   pipelineSteps,
   type DashboardState,
@@ -125,7 +126,12 @@ function PipelinePane({
     [next && next.p.command !== first ? `from ${next.p.command}` : "", formats].filter(Boolean).join(" ") || undefined;
   const next = steps.find((x) => x.st === "none" && chosen.includes(x.p.command));
   const nextAll = steps.find((x) => x.st === "none");
-  const runBusy = queue.some((q) => PIPELINE_RUNS.has(q.command) && (q.status === "queued" || q.status === "launched"));
+  // A /pipeline or /full session that's still open (working, or paused at a gate for Sophia) owns the run.
+  const openRun = sessions
+    .filter((s) => s.command && PIPELINE_RUNS.has(s.command) && (s.status === "starting" || s.status === "running" || s.status === "waiting") && !s.stale)
+    .sort((a, b) => b.updatedAt - a.updatedAt)[0];
+  const openRunStep = openRun ? PIPELINE.find((p) => p.command === currentStep(openRun))?.label : undefined;
+  const runBusy = !!openRun || queue.some((q) => PIPELINE_RUNS.has(q.command) && (q.status === "queued" || q.status === "launched"));
   const queuedHere = queue.filter((q) => q.status === "queued");
   const other = sessions.filter((s) => !(s.command && PIPELINE_RUNS.has(s.command)) && !PIPELINE.some((p) => p.command === s.command)).sort((a, b) => b.updatedAt - a.updatedAt);
 
@@ -157,12 +163,17 @@ function PipelinePane({
               title={`Queues /pipeline${argsFrom(next, chosen[0]) ? ` ${argsFrom(next, chosen[0])}` : ""}: the checked steps in one session. It stops wherever you need to decide.`}
             >
               <Play size={14} weight="bold" />
-              {runBusy ? "Run queued" : next.p.command === chosen[0] ? "Run pipeline" : `Run from ${next.p.label}`}
+              {openRun?.status === "waiting" ? "Waiting for you" : openRun ? "Pipeline running" : runBusy ? "Run queued" : next.p.command === chosen[0] ? "Run pipeline" : `Run from ${next.p.label}`}
             </button>
           ) : null}
         </div>
       </header>
       <Progress value={chosen.length ? doneCount / chosen.length : 0} />
+      {openRun?.status === "waiting" ? (
+        <p className="callout t-tiny">
+          /{openRun.command} paused{openRunStep ? ` after ${openRunStep}` : ""} for your go-ahead. Answer it in its session in cmux and it carries on with the next step. Nothing starts on its own.
+        </p>
+      ) : null}
 
       <div className="scroll paneScroll">
         <ol className="steps">

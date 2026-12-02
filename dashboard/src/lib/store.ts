@@ -185,6 +185,9 @@ export async function ingest(e: IncomingEvent): Promise<void> {
   let activity: string | undefined;
   let agentUpdate: AgentRun | undefined;
 
+  // /pipeline and /full only end a turn at a gate (or at the end of the run), so a finished turn means Sophia is up.
+  const pipelineRun = PIPELINE_RUNS.has(String(upd.command ?? cur.command ?? ""));
+
   // The desktop app runs unnamed helper agents (session titles etc.). Only track named agents.
   const namedAgent = !!e.agentType && e.agentType !== "agent";
 
@@ -219,6 +222,7 @@ export async function ingest(e: IncomingEvent): Promise<void> {
     case "Notification": {
       const t = e.notificationType ?? "";
       if (t === "idle_prompt") {
+        if (pipelineRun && str(cur.status) === "waiting") break;
         setStatus("idle");
         upd.waitingReason = "";
       } else if (["permission_prompt", "agent_needs_input", "elicitation_dialog"].includes(t)) {
@@ -251,10 +255,16 @@ export async function ingest(e: IncomingEvent): Promise<void> {
       }
       break;
     case "Stop":
-      setStatus("idle");
       upd.tool = "";
       if (e.summary) upd.summary = clip(e.summary, 400)!;
-      activity = "Finished its turn";
+      if (pipelineRun) {
+        setStatus("waiting");
+        upd.waitingReason = "Pipeline paused for your go-ahead. Answer in its session";
+        activity = "Waiting on you: pipeline paused";
+      } else {
+        setStatus("idle");
+        activity = "Finished its turn";
+      }
       break;
     case "StopFailure":
       setStatus("failed");
@@ -328,7 +338,8 @@ function parseSession(raw: Record<string, unknown> | null, agentsRaw: Record<str
     updatedAt,
     queueId: str(raw.queueId),
     agents,
-    stale: ACTIVE_STATUSES.includes(status) && now - updatedAt > STALE_MS,
+    // A session waiting on Sophia can sit for hours (a pipeline gate, an approval); only call it stalled after a day.
+    stale: ACTIVE_STATUSES.includes(status) && now - updatedAt > (status === "waiting" ? 24 * 60 * 60 * 1000 : STALE_MS),
   };
 }
 
