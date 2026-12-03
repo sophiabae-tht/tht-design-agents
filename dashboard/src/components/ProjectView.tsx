@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Archive, ArrowClockwise, FastForward, Footprints, ArrowCounterClockwise, Check, Play, TerminalWindow, Trash, FigmaLogo, PencilRuler, PencilSimple, Plus, Queue as QueueIcon, Ticket, X } from "@phosphor-icons/react";
+import { Archive, ArrowClockwise, FastForward, Footprints, ArrowCounterClockwise, Check, Play, TerminalWindow, Trash, FigmaLogo, PencilSimple, Plus, Queue as QueueIcon, Ticket, X } from "@phosphor-icons/react";
 import { DEFAULT_RUN_MODE, FULL_COMMAND, OPEN_COMMAND, PIPELINE, PIPELINE_COMMAND, PIPELINE_RUNS, type ProjectLink, type RunMode, type Session, type TicketSummary } from "@/lib/types";
 import { QueueList } from "./Queue";
 import SessionCard from "./SessionCard";
@@ -12,7 +12,6 @@ import {
   PageHeader,
   Pill,
   Progress,
-  StatTile,
   ago,
   appLabel,
   currentStep,
@@ -56,55 +55,79 @@ function ProjectCard({
   onRemoveLink: (pid: string, link: ProjectLink) => void;
 }) {
   const [text, setText] = useState("");
+  const [adding, setAdding] = useState(false);
   const waiting = sessions.filter((s) => s.status === "waiting" && !s.stale).length;
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (text.trim() && (await onAddLinks(project.id, text))) setText("");
+    if (text.trim() && (await onAddLinks(project.id, text))) {
+      setText("");
+      setAdding(false);
+    }
   };
   return (
     <section className="projectBar" aria-label="Project summary">
-      <div className="barStats">
-        <StatTile value={sessions.length} label="Runs" />
-        <StatTile value={waiting} label="Waiting" dot={waiting ? "waiting" : undefined} />
-        <StatTile value={queued} label="Queued" />
+      <div className="barSection">
+        <span className="t-upper c-weaker">Runs</span>
+        <div className="barStats">
+          <span className="barStat"><b className="t-h4 c-strong">{sessions.length}</b><span className="t-tiny c-weaker">total</span></span>
+          <span className={`barStat ${waiting ? "waiting" : ""}`}>
+            <b className="t-h4 c-strong">{waiting}</b>
+            <span className="t-tiny c-weaker">{waiting ? <span className="dot waiting" aria-hidden="true" /> : null}waiting</span>
+          </span>
+          <span className="barStat"><b className="t-h4 c-strong">{queued}</b><span className="t-tiny c-weaker">queued</span></span>
+        </div>
       </div>
 
       <div className="barSection">
-        <span className="t-tiny c-weaker">Work file</span>
+        <span className="t-upper c-weaker">Work file</span>
         <div className={`workFile ${project.workFile?.isOfficial ? "official" : ""}`}>
-          <span className="workFileIcon" aria-hidden="true"><PencilRuler size={16} weight="bold" /></span>
+          <span className="workFileIcon" aria-hidden="true"><FigmaLogo size={16} weight="bold" /></span>
           <span className="workFileText">
             {project.workFile ? (
-              <a className="t-tiny c-strong truncate" href={project.workFile.url} target="_blank" rel="noreferrer" title={project.workFile.url}>
+              <a className="t-small c-strong truncate" href={project.workFile.url} target="_blank" rel="noreferrer" title={project.workFile.url}>
                 {project.workFile.label}
               </a>
             ) : (
-              <span className="t-tiny c-strong">[SB] Assets</span>
+              <span className="t-small c-strong truncate">[SB] Assets</span>
             )}
-            <span className={`t-tiny ${project.workFile?.isOfficial ? "c-alert" : "c-weaker"}`}>
+            <span className={`t-tiny truncate ${project.workFile?.isOfficial ? "c-alert" : "c-weaker"}`}>
               {project.workFile?.isOfficial ? "Official file · edits ask first" : project.workFile?.isDefault ? "Default" : "Chosen for this project"}
             </span>
           </span>
-          <button className="btn sm" onClick={onChangeWorkFile}><PencilSimple size={14} weight="bold" />Change</button>
+          <button className="btn xs ghost" onClick={onChangeWorkFile}><PencilSimple size={12} weight="bold" />Change</button>
         </div>
       </div>
 
       <div className="barSection barLinks">
-        <span className="t-tiny c-weaker">Links · {project.links.length}</span>
+        <span className="t-upper c-weaker">Links · {project.links.length}</span>
         <div className="chipRow">
           {project.links.map((l) => (
             <span key={l.id} className="linkChip">
               <span className={`linkKind ${l.kind}`}>
-                {l.kind === "linear" ? <Ticket size={14} weight="bold" aria-hidden="true" /> : <FigmaLogo size={14} weight="bold" aria-hidden="true" />}
+                {l.kind === "linear" ? <Ticket size={16} weight="bold" aria-hidden="true" /> : <FigmaLogo size={16} weight="bold" aria-hidden="true" />}
               </span>
               <a className="t-tiny c-strong truncate" href={l.url} target="_blank" rel="noreferrer" title={l.url}>{l.label}</a>
               <button className="btn icon xs" aria-label={`Remove ${l.label}`} title="Remove link" onClick={() => onRemoveLink(project.id, l)}><X size={12} weight="bold" /></button>
             </span>
           ))}
-          <form className="addRow inlineAdd" onSubmit={submit}>
-            <input className="sm" type="text" placeholder="Add ticket or Figma link" aria-label="Add a Linear ticket or Figma link" value={text} onChange={(e) => setText(e.target.value)} />
-            <button className="btn sm" type="submit"><Plus size={14} weight="bold" />Add</button>
-          </form>
+          {adding ? (
+            <form className="addRow inlineAdd" onSubmit={submit}>
+              <input
+                className="sm"
+                type="text"
+                autoFocus
+                placeholder="Paste a ticket or Figma link"
+                aria-label="Add a Linear ticket or Figma link"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => e.key === "Escape" && (setAdding(false), setText(""))}
+              />
+              <button className="btn xs" type="submit">Add</button>
+              <button className="btn icon xs" type="button" aria-label="Cancel" onClick={() => (setAdding(false), setText(""))}><X size={12} weight="bold" /></button>
+            </form>
+          ) : (
+            <button className="btn xs ghost" onClick={() => setAdding(true)}><Plus size={12} weight="bold" />Add link</button>
+          )}
         </div>
       </div>
     </section>
