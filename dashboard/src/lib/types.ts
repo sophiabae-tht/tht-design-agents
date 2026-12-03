@@ -121,6 +121,8 @@ export interface IncomingEvent {
   notificationType?: string;
   message?: string;
   summary?: string;
+  /** For approval prompts: what is being asked, e.g. "Marketing Collateral (official): read fills of …". */
+  detail?: string;
   command?: string;
   /** Project ID from THT_PROJECT when the queue runner started the session. */
   project?: string;

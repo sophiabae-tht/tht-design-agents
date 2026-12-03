@@ -206,7 +206,7 @@ function PipelinePane({
       {openRun?.status === "waiting" ? (
         <p className="callout t-tiny">
           {openRun.waitingReason && !openRun.waitingReason.startsWith("Pipeline paused")
-            ? `/${openRun.command} is waiting for you: ${openRun.waitingReason.replace(/\.$/, "")}.`
+            ? `/${openRun.command} is waiting for you: ${openRun.waitingReason.replace(/\.$/, "")}.${/^Approve .*\(/.test(openRun.waitingReason) ? " A background agent's prompt doesn't show in the main chat: in its workspace, press ↓ and open the agent to answer it." : ""}`
             : `/${openRun.command} paused${openRunStep ? ` after ${openRunStep}` : ""} for your go-ahead.`}{" "}
           Answer it in its {runApp} {windowWord(runApp)} (opened {new Date(openRun.startedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}) and it carries on. Open in {app} starts a separate, empty session.
         </p>

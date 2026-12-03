@@ -230,7 +230,7 @@ export async function ingest(e: IncomingEvent): Promise<void> {
     case "PostToolUseFailure":
       if (resumed) {
         const reason = str(cur.waitingReason) ?? "";
-        const asked = reason.replace(/^Approve\s+/, "").replace(/\s*\([^)]*\)$/, "");
+        const asked = reason.replace(/^Approve\s+/, "").replace(/\s*(\(| · ).*$/, "");
         activity = reason.startsWith("Approve")
           ? `Approved: ${asked}${who}${e.event === "PostToolUseFailure" ? " (the call returned an error; it carries on)" : ", back to work"}`
           : `Back to work${who}`;
@@ -241,8 +241,8 @@ export async function ingest(e: IncomingEvent): Promise<void> {
     case "PermissionRequest":
       setStatus("waiting");
       // A background agent's prompt doesn't show in the main chat, so name the agent.
-      upd.waitingReason = `Approve ${label ?? "a tool"}${who}`;
-      activity = `Waiting on you: approve ${label ?? "a tool"}${who}`;
+      upd.waitingReason = `Approve ${label ?? "a tool"}${who}${e.detail ? ` · ${clip(e.detail, 120)}` : ""}`;
+      activity = `Waiting on you: approve ${label ?? "a tool"}${who}${e.detail ? ` · ${clip(e.detail, 120)}` : ""}`;
       break;
     case "Notification": {
       const t = e.notificationType ?? "";

@@ -67,6 +67,16 @@ async function main() {
     queueId: process.env.THT_QUEUE_ID || undefined,
   };
 
+  // For approval prompts, say what is being asked: which Figma file, and the agent's own description of the call.
+  if (h.hook_event_name === "PermissionRequest" && h.tool_input && typeof h.tool_input === "object") {
+    const FILES = { "6VodVZKdmJr5Q8kmJ7RKeO": "[SB] Assets", "2dFbNm21bGRwSmNunVKZAu": "Marketing Collateral (official)", "2qInscNwKFev5GvfLGyI0d": "Design Library" };
+    const key = h.tool_input.fileKey;
+    const file = key ? FILES[key] ?? `Figma file ${key}` : undefined;
+    const what = clip(h.tool_input.description, 90);
+    const detail = [file, what].filter(Boolean).join(": ");
+    if (detail) e.detail = detail;
+  }
+
   if (h.hook_event_name === "UserPromptSubmit" && typeof h.prompt === "string") {
     const cmd = h.prompt.match(/^\s*\/([a-z][a-z-]*)/);
     if (cmd) e.command = cmd[1];
