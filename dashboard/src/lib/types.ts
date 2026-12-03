@@ -121,6 +121,8 @@ export interface IncomingEvent {
   notificationType?: string;
   message?: string;
   summary?: string;
+  /** On Stop: the line where the turn asks Sophia for something (a question, a decision, an approval). */
+  asks?: string;
   /** For approval prompts: what is being asked, e.g. "Marketing Collateral (official): read fills of …". */
   detail?: string;
   command?: string;

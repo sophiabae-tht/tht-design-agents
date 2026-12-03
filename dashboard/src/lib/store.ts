@@ -247,7 +247,8 @@ export async function ingest(e: IncomingEvent): Promise<void> {
     case "Notification": {
       const t = e.notificationType ?? "";
       if (t === "idle_prompt") {
-        if (busy.length || (pipelineRun && str(cur.status) === "waiting")) break;
+        // Idle after a turn that asked Sophia something (or a paused pipeline) is still waiting on her.
+        if (busy.length || str(cur.status) === "waiting") break;
         setStatus("idle");
         upd.waitingReason = "";
       } else if (["permission_prompt", "agent_needs_input", "elicitation_dialog"].includes(t)) {
@@ -292,6 +293,11 @@ export async function ingest(e: IncomingEvent): Promise<void> {
         upd.waitingReason = "";
         upd.agent = busy[0].type;
         activity = `Working in the background: ${[...new Set(busy.map((a) => a.type))].join(", ")}`;
+      } else if (e.asks) {
+        // The turn ended by asking Sophia something (any command, pipeline or not).
+        setStatus("waiting");
+        upd.waitingReason = clip(e.asks, 160)!;
+        activity = `Waiting on you: ${clip(e.asks, 160)}`;
       } else if (pipelineRun) {
         setStatus("waiting");
         upd.waitingReason = "Pipeline paused for your go-ahead";

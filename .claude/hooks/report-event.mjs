@@ -42,6 +42,17 @@ function linkIdsFromText(input) {
 
 const clip = (s, n) => (typeof s === "string" && s ? s.replace(/\s+/g, " ").trim().slice(0, n) : undefined);
 
+const ASK = /\?\s*$|waiting on you|waiting for you|your (approval|go-ahead|call|decision|answer|ok)\b|\b(reply|answer) with\b|\bsay (so|whether|which|yes|go)\b|\blet me know\b|\bwant me to\b|\bshould i\b|\bonce you'?ve approved\b|\bpick (one|a direction)\b|\bwhich (one|direction|option)\b/i;
+
+/** The line where the message asks Sophia for something, from its last ~1200 characters, or undefined. */
+function askFrom(text) {
+  const tail = text.slice(-1200).split(/\n+/).map((l) => l.replace(/^[\s>*#-]+/, "").replace(/\*\*/g, "").trim()).filter(Boolean);
+  for (let i = tail.length - 1; i >= 0; i--) {
+    if (ASK.test(tail[i])) return clip(tail[i], 160);
+  }
+  return undefined;
+}
+
 async function main() {
   const env = loadEnv();
   if (!env.DASHBOARD_URL || !env.INGEST_TOKEN) return;
@@ -75,6 +86,13 @@ async function main() {
     const what = clip(h.tool_input.description, 90);
     const detail = [file, what].filter(Boolean).join(": ");
     if (detail) e.detail = detail;
+  }
+
+  // A turn that ends by asking Sophia something leaves the session waiting on her, whatever the command.
+  // Look at the end of the last message for a question or a request for her decision.
+  if (h.hook_event_name === "Stop" && typeof h.last_assistant_message === "string") {
+    const q = askFrom(h.last_assistant_message);
+    if (q) e.asks = q;
   }
 
   if (h.hook_event_name === "UserPromptSubmit" && typeof h.prompt === "string") {
