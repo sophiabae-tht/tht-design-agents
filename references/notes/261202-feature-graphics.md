@@ -77,8 +77,8 @@ Objects that fade to transparent (G3, G8) depend on a clean white page behind th
 
 ## Try next
 
-1. **graphic-designer: a "what you get" bento set** for a member flyer, with four cards (for example free phone, unlimited talk and text, Thrive Guide, care reminders). Use G-P1 to G-P5 and real Thrive components. Check it against the client's rules and required language. Label it (proposed).
-2. **brand-designer: a spot-illustration system proposal.** Cover which components can be simplified, how simple they get, one focal color, fade instead of shadow, and the icon set for care satellites. Write it up as a Brand Proposals row.
-3. **graphic-designer: a `dotWave` generative script,** after G7's particle wave. It belongs with the sunflower dots family.
+1. **designer (explore): a "what you get" bento set** for a member flyer, with four cards (for example free phone, unlimited talk and text, Thrive Guide, care reminders). Use G-P1 to G-P5 and real Thrive components. Check it against the client's rules and required language. Label it (proposed).
+2. **designer (system): a spot-illustration system proposal.** Cover which components can be simplified, how simple they get, one focal color, fade instead of shadow, and the icon set for care satellites. Write it up as a Brand Proposals row.
+3. **designer (explore): a `dotWave` generative script,** after G7's particle wave. It belongs with the sunflower dots family.
 
 **Overall:** this set agrees with the first one (one blue family, frost, one saturated focal point, soft fades). It adds the two things the first set lacked: **product-as-illustration** and **hub-and-spoke diagrams**. Both map directly onto Thrive's member hub, and they're the strongest case so far for maturing Periwinkle Hour's hub into an approved pattern.

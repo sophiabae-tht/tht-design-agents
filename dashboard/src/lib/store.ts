@@ -19,7 +19,7 @@ import {
   type SessionStatus,
   type OpenIn,
   type QueueMode,
-  type TicketSummary, DEFAULT_RUN_MODE, type RunMode, canonicalCommand, } from "./types";
+  type TicketSummary, DEFAULT_RUN_MODE, type RunMode, canonicalCommand, canonicalAgent, } from "./types";
 import {
   MAX_LINKS,
   OFFICIAL_FILE_KEY,
@@ -82,7 +82,7 @@ interface ProjectRecord {
   id: string;
   name: string;
   links: string[];
-  /** Figma link ID of the file the redesigner and adapter build in. Empty = the [SB] file. */
+  /** Figma link ID of the file the designer and adapter build in. Empty = the [SB] file. */
   workFile: string;
   /** Pipeline steps /pipeline runs for this project, in pipeline order. Empty = every step. */
   steps: string[];
@@ -160,6 +160,8 @@ async function resolveProject(e: IncomingEvent, current?: string): Promise<strin
 // ---------- ingest ----------
 
 export async function ingest(e: IncomingEvent): Promise<void> {
+  // A session still running an old agent definition reports the old name; record it as the agent it became.
+  if (e.agentType) e = { ...e, agentType: canonicalAgent(e.agentType) };
   const r = redis();
   const now = Number(e.ts) || Date.now();
   const key = K.session(e.sessionId);
@@ -361,6 +363,7 @@ function parseSession(raw: Record<string, unknown> | null, agentsRaw: Record<str
   if (!raw || !raw.id) return null;
   const agents = Object.values(agentsRaw ?? {})
     .map((a) => (typeof a === "string" ? (JSON.parse(a) as AgentRun) : (a as AgentRun)))
+    .map((a) => ({ ...a, type: canonicalAgent(a.type) }))
     .sort((a, b) => a.startedAt - b.startedAt);
   const status = (str(raw.status) ?? "starting") as SessionStatus;
   const updatedAt = num(raw.updatedAt);
@@ -372,7 +375,7 @@ function parseSession(raw: Record<string, unknown> | null, agentsRaw: Record<str
     status,
     statusTs: num(raw.statusTs),
     tool: str(raw.tool) || undefined,
-    agent: str(raw.agent) || undefined,
+    agent: str(raw.agent) ? canonicalAgent(String(raw.agent)) : undefined,
     waitingReason: str(raw.waitingReason) || undefined,
     summary: str(raw.summary) || undefined,
     startedAt: num(raw.startedAt),
@@ -537,7 +540,9 @@ export async function getState(selected?: string) {
   let detail: { id: string; sessions: Session[]; events: ActivityEvent[]; queue: QueueItem[] } | undefined;
   if (selected) {
     const raw = await r.lrange<unknown>(K.ticketEvents(selected), 0, 99);
-    const events = raw.map((e) => (typeof e === "string" ? JSON.parse(e) : e) as ActivityEvent);
+    const events = raw
+      .map((e) => (typeof e === "string" ? JSON.parse(e) : e) as ActivityEvent)
+      .map((e) => (e.agent ? { ...e, agent: canonicalAgent(e.agent) } : e));
     detail = {
       id: selected,
       sessions: sessions.filter((s) => s.ticket === selected),
@@ -615,7 +620,7 @@ export async function removeLink(pid: string, linkId: string) {
   await saveProject({ ...pr, links: pr.links.filter((l) => l !== linkId) }, [], [linkId]);
 }
 
-/** Change (or clear, with "") the file the redesigner and adapter build in. */
+/** Change (or clear, with "") the file the designer and adapter build in. */
 export async function setWorkFile(pid: string, input: string) {
   const pr = await getProject(pid);
   if (!pr) throw new Error("Project not found");

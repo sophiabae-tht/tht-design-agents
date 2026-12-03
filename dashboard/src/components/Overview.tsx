@@ -364,7 +364,7 @@ function TeamCard({ sessions, now, onOpen }: { sessions: Session[]; now: number;
           <li key={a.type}>
             <button className={`teamMember ${st.state}`} disabled={!st.session} onClick={() => st.session && onOpen(st.session.ticket)} title={a.role}>
               <Avatar tone={a.tone} icon={a.icon} size="sm" />
-              <span className="t-tiny c-strong truncate">{a.name}</span>
+              <span className="t-tiny c-strong truncate">{a.name}{st.mode && (st.state === "running" || st.state === "waiting") ? ` · ${st.mode}` : ""}</span>
               {st.state === "running" || st.state === "waiting" ? (
                 <Pill status={st.state} compact />
               ) : (

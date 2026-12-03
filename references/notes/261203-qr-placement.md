@@ -54,5 +54,5 @@ Sophia's read: the reference places the QR "clean and straightforward"; our QR c
 
 ## Try next
 
-1. **brand-designer:** propose a `qrCta` replacement for `tpl/CTA Block` with two variants: inline (QR on the page, label and phone beside it) and footer band (QR above a full-width contact band). Mock both on the Mercy Care flyer back and cardstock back, and write it up as a Brand Proposals row.
-2. **redesigner:** in new builds, apply Q-P1 to Q-P4 instead of placing `tpl/CTA Block` as it is, and list it as a brand proposal until the library has it.
+1. **designer (system):** propose a `qrCta` replacement for `tpl/CTA Block` with two variants: inline (QR on the page, label and phone beside it) and footer band (QR above a full-width contact band). Mock both on the Mercy Care flyer back and cardstock back, and write it up as a Brand Proposals row.
+2. **designer (redesign):** in new builds, apply Q-P1 to Q-P4 instead of placing `tpl/CTA Block` as it is, and list it as a brand proposal until the library has it.

@@ -31,7 +31,7 @@ Run every check that applies to the format. Mark each **Pass**, **Fix** (with th
 
 1. **Verdict:** Go or No-go, in one line, with the number of fixes.
 2. **Checklist:** each check with Pass, Fix or Can't verify.
-3. **Fixes:** a numbered list Sophia can hand to the redesigner as-is.
+3. **Fixes:** a numbered list Sophia can hand to the designer as-is.
 4. **Send-off notes:** what to send, to whom, and in what format. Draft any message in chat; never send it.
 
 A single missing sign-off, required-language mismatch, or broken link means No-go.

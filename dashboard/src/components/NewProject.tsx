@@ -56,7 +56,7 @@ export default function NewProject({
               />
             </label>
             <label className="field">
-              <span className="t-tiny c-weak">Work file: where the redesigner and adapter build</span>
+              <span className="t-tiny c-weak">Work file: where the designer and adapter build</span>
               <input type="text" placeholder="Figma file or page link. Empty = [SB] Assets / Experimentations" value={workFile} onChange={(e) => setWorkFile(e.target.value)} />
               {/2dFbNm21bGRwSmNunVKZAu/.test(workFile) ? (
                 <span className="t-tiny c-alert">This is the official Marketing Collateral file. Every edit will still ask you first.</span>

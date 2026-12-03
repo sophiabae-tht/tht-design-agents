@@ -18,10 +18,8 @@ import {
   ListMagnifyingGlass,
   Megaphone,
   Export,
-  Palette,
   PencilRuler,
   ShieldCheck,
-  Sparkle,
   Swap,
   WarningCircle,
   X,
@@ -33,12 +31,12 @@ import {
   XCircle,
   type Icon,
 } from "@phosphor-icons/react";
-import type { ActivityEvent, OpenIn, RunnerNotice, ProjectLink, QueueItem, QueueMode, Session, TicketSummary } from "@/lib/types";
-import { PIPELINE, PIPELINE_RUNS } from "@/lib/types";
+import type { ActivityEvent, AgentRun, OpenIn, RunnerNotice, ProjectLink, QueueItem, QueueMode, Session, TicketSummary } from "@/lib/types";
+import { DESIGNER_MODES, PIPELINE, PIPELINE_RUNS } from "@/lib/types";
 
 // ---------- pipeline ----------
 
-// Which pipeline step each agent stands for inside a /pipeline or /full run. The redesigner is build the first time, revise after.
+// Which pipeline step each agent stands for inside a /pipeline or /full run. The designer is build the first time, revise after.
 const AGENT_STEP: Record<string, string> = {
   intake: "intake",
   "compliance-reviewer": "compliance",
@@ -64,7 +62,7 @@ function stepEvents(sessions: Session[]): StepEvent[] {
   for (const s of [...sessions].sort((a, b) => a.startedAt - b.startedAt)) {
     if (s.command && PIPELINE_RUNS.has(s.command)) {
       for (const a of [...s.agents].sort((x, y) => x.startedAt - y.startedAt)) {
-        const command = a.type === "redesigner" ? (out.some((e) => e.command === "build") ? "revise" : "build") : AGENT_STEP[a.type];
+        const command = a.type === "designer" ? (out.some((e) => e.command === "build") ? "revise" : "build") : AGENT_STEP[a.type];
         if (!command) continue;
         // A running agent takes the session's live state (working, needs you, stalled).
         const st = a.status === "failed" ? "failed" : a.status === "running" ? finished(statusOf(s)) : "done";
@@ -91,6 +89,19 @@ function stepState(command: string, events: StepEvent[], queue: QueueItem[]) {
 export function pipelineSteps(sessions: Session[], queue: QueueItem[]) {
   const events = stepEvents(sessions);
   return PIPELINE.map((p) => ({ p, ...stepState(p.command, events, queue) }));
+}
+
+/**
+ * The designer's mode for one of its runs: from the command (/build, /revise, /graphic, /brand), or inside a
+ * /pipeline or /full run, redesign the first time and revise after. Undefined for every other agent.
+ */
+export function agentMode(type: string, s: Session, run?: AgentRun): string | undefined {
+  if (type !== "designer" || !s.command) return undefined;
+  if (DESIGNER_MODES[s.command]) return DESIGNER_MODES[s.command];
+  if (!PIPELINE_RUNS.has(s.command)) return undefined;
+  const designers = s.agents.filter((a) => a.type === "designer");
+  const i = run ? designers.findIndex((a) => a.id === run.id) : designers.length - 1;
+  return i <= 0 ? "redesign" : "revise";
 }
 
 /** The step a /pipeline or /full run is on now (its latest agent), or the session's own command. */
@@ -149,8 +160,9 @@ export const AGENT_TEAM: AgentInfo[] = [
     does: "Reads the ticket, Slack thread and frames, then writes a brief and flags what's missing.", commands: ["/intake"],
   },
   {
-    type: "redesigner", name: "Redesigner", role: "Builds and revises in [SB]", tone: "agCobalt", icon: PencilRuler,
-    does: "Rebuilds pieces in the v4 templates in the [SB] file, always as a new version.", commands: ["/build", "/revise"],
+    type: "designer", name: "Designer", role: "Redesigns, revises, explores and proposes", tone: "agCobalt", icon: PencilRuler,
+    does: "Redesigns pieces in two directions, applies approved revisions, explores new visuals and proposes system changes. Always a new version; never edits the library.",
+    commands: ["/build", "/revise", "/graphic", "/brand"],
   },
   {
     type: "compliance-reviewer", name: "Compliance", role: "Checks client rules", tone: "agViolet", icon: ShieldCheck,
@@ -183,14 +195,6 @@ export const AGENT_TEAM: AgentInfo[] = [
   {
     type: "reader", name: "Reader", role: "Studies references", tone: "agDusty", icon: BookOpenText,
     does: "Studies references and writes down what works and how to use it at Thrive.", commands: ["/reader"],
-  },
-  {
-    type: "graphic-designer", name: "Graphic designer", role: "Explores visual directions", tone: "agTide", icon: Palette,
-    does: "Explores 2–3 visual directions in the [SB] file, including generative graphics.", commands: ["/graphic"],
-  },
-  {
-    type: "brand-designer", name: "Brand designer", role: "Proposes system changes", tone: "agLavender", icon: Sparkle,
-    does: "Proposes design-system extensions with mockups. Never edits the library directly.", commands: ["/brand"],
   },
 ];
 
@@ -243,12 +247,14 @@ export interface AgentState {
   session?: Session;
   at?: number;
   tool?: string;
+  /** The designer's mode in its latest run (redesign, revise, explore, system). */
+  mode?: string;
   summary?: string;
 }
 
 /** Where an agent is right now, from the sessions it appears in. */
 export function agentStatus(agent: AgentInfo, sessions: Session[], now: number): AgentState {
-  let latest: { session: Session; at: number; running: boolean; tool?: string; summary?: string } | null = null;
+  let latest: { session: Session; at: number; running: boolean; tool?: string; summary?: string; run: AgentRun } | null = null;
   let runsToday = 0;
   const midnight = new Date(now).setHours(0, 0, 0, 0);
   for (const s of sessions) {
@@ -257,11 +263,11 @@ export function agentStatus(agent: AgentInfo, sessions: Session[], now: number):
       if ((a.endedAt ?? s.updatedAt) >= midnight) runsToday++;
       const running = a.status === "running" && !s.stale && (s.status === "running" || s.status === "waiting");
       const at = a.endedAt ?? s.updatedAt;
-      if (!latest || running || (!latest.running && at > latest.at)) latest = { session: s, at, running, tool: a.tool, summary: a.summary };
+      if (!latest || running || (!latest.running && at > latest.at)) latest = { session: s, at, running, tool: a.tool, summary: a.summary, run: a };
     }
   }
   if (!latest) return { state: "none", rank: 0, runsToday };
-  const base = { session: latest.session, at: latest.at, tool: latest.tool, summary: latest.summary, runsToday };
+  const base = { session: latest.session, at: latest.at, tool: latest.tool, summary: latest.summary, runsToday, mode: agentMode(agent.type, latest.session, latest.run) };
   if (latest.running && latest.session.status === "waiting") return { ...base, state: "waiting", rank: 3 };
   if (latest.running) return { ...base, state: "running", rank: 2 };
   return { ...base, state: "idle", rank: 1 };

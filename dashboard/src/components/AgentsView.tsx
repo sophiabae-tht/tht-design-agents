@@ -10,7 +10,7 @@ export default function AgentsView({ state, onOpen }: { state: DashboardState; o
   const now = state.now;
   const recent = state.recent ?? [];
   const team = AGENT_TEAM.map((a) => ({ a, st: agentStatus(a, recent, now) }));
-  // Pipeline agents in the order the pipeline runs them (the redesigner builds at step 2 and revises at step 5),
+  // Pipeline agents in the order the pipeline runs them (the designer builds at step 2 and revises at step 5),
   // then the agents that run on demand.
   const stepsOf = (type: string) => PIPELINE.flatMap((p, i) => (p.agent === type ? [i + 1] : []));
   const pipelineTeam = team
@@ -65,7 +65,7 @@ export default function AgentsView({ state, onOpen }: { state: DashboardState; o
                   <p className="t-tiny c-weak">{a.does}</p>
 
                   <div className={`agentNow ${st.state}`}>
-                    <span className="t-upper c-weaker">{st.state === "running" || st.state === "waiting" ? "Now" : "Last"}</span>
+                    <span className="t-upper c-weaker">{st.state === "running" || st.state === "waiting" ? "Now" : "Last"}{st.mode ? ` · ${st.mode}` : ""}</span>
                     <span className="t-tiny c-strong clamp2">{doing}</span>
                     {where ? (
                       <button className="btn xs truncate" onClick={() => st.session && onOpen(st.session.ticket)}>

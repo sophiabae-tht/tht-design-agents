@@ -1,7 +1,7 @@
 "use client";
 
 import type { Session } from "@/lib/types";
-import { Dot, Pill, ago, appLabel, clock, statusOf, useName, useOpenIn, windowWord } from "./shared";
+import { Dot, Pill, agentMode, ago, appLabel, clock, statusOf, useName, useOpenIn, windowWord } from "./shared";
 
 const AGENTS_SHOWN = 3;
 
@@ -26,7 +26,7 @@ export default function SessionCard({
   const app = s.openedIn ? appLabel(s.openedIn) : configured;
   const st = statusOf(s);
   const active = st === "running" || st === "waiting";
-  // Only named agents (auditor, redesigner…). Unnamed helpers the app runs in the background are noise.
+  // Only named agents (auditor, designer…). Unnamed helpers the app runs in the background are noise.
   const agents = s.agents.filter((a) => a.type && a.type !== "agent");
   const shown = agents.slice(-AGENTS_SHOWN);
   const hidden = agents.length - shown.length;
@@ -62,7 +62,7 @@ export default function SessionCard({
             <li key={a.id}>
               <div className="runRow">
                 <Dot status={a.status === "running" ? "running" : a.status === "failed" ? "failed" : "idle"} />
-                <span className="t-tiny c-strong">{a.type}</span>
+                <span className="t-tiny c-strong">{a.type}{agentMode(a.type, s, a) ? ` · ${agentMode(a.type, s, a)}` : ""}</span>
                 <span className="t-tiny c-weaker">
                   {a.status === "running" ? (a.tool ? `using ${a.tool}` : "working") : `finished ${a.endedAt ? ago(a.endedAt, now) : ""}`}
                 </span>

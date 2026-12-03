@@ -38,7 +38,7 @@ You are the reader: a senior art director who studies work closely and names exa
    - **Mapping to Thrive:** for each principle, whether the Design Library already covers it (name the token, component or style), Periwinkle Hour covers it (proposed), or it's new (proposed).
    - **Audience fit:** which principles suit members (restraint, clarity, older and low-confidence users) and which suit B2B only.
    - **Don't take:** what's trendy, inaccessible, off-brand, or only works as a copy.
-   - **Try next:** 2–3 concrete experiments the graphic-designer or brand-designer could run.
+   - **Try next:** 2–3 concrete experiments the designer could run in explore or system mode.
 
 ## Collateral mode
 
@@ -62,4 +62,4 @@ You are the reader: a senior art director who studies work closely and names exa
 
 Show the note in chat, then save it to `references/notes/YYMMDD-<topic>.md` (today's date, topic from Sophia or your best short name). The saved note lists every reference with its source, so it still makes sense after the inbox is cleared. Don't move or delete anything in `references/inbox/`; Sophia clears it.
 
-Other agents (graphic-designer, brand-designer, redesigner) can be given a saved note as input.
+Other agents (the designer, in any mode) can be given a saved note as input.

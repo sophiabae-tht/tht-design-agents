@@ -86,10 +86,10 @@ Soft, blurred gradients are the hardest thing here to print. Banding and color s
 
 ## Try next
 
-1. **graphic-designer: glass icon study.** Put a frost layer over a solid `fill/brandStrong` shape, using library line icons as the glyph. Test at 24 px and 48 px, and at 0.5 in printed. Label it (proposed).
-2. **graphic-designer: two generative scripts** in `generative/`:
+1. **designer (explore): glass icon study.** Put a frost layer over a solid `fill/brandStrong` shape, using library line icons as the glyph. Test at 24 px and 48 px, and at 0.5 in printed. Label it (proposed).
+2. **designer (explore): two generative scripts** in `generative/`:
    - `flowLight`: a seeded soft S-curve light stroke, after #12.
    - `sunflowerSphere`: golden-angle dots wrapped on a sphere, close to #14 and already part of Periwinkle Hour's family.
-3. **brand-designer: a "sky" step in the ramp** (lighter, cooler blue) for digital only. Include a CMYK proof and contrast checks, and write it up as a Brand Proposals row.
+3. **designer (system): a "sky" step in the ramp** (lighter, cooler blue) for digital only. Include a CMYK proof and contrast checks, and write it up as a Brand Proposals row.
 
 **Overall:** this set mostly *confirms* Periwinkle Hour (one blue family, soft single-source light, circles, frost over solid). That's useful evidence for maturing it into an approved v1. The real new ideas are the sky step (P1), the tracked capital labels (P6) and grain (P8).

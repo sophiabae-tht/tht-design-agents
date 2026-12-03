@@ -29,10 +29,10 @@ In both modes the run still stops at every stop listed under "Where the run stop
 | # | Step | What runs |
 |---|---|---|
 | 1 | intake | intake agent: brief and missing info |
-| 2 | build | redesigner: redesign in two directions (System, and Stretch labeled proposed) from the source, the brief and every reader note in `references/notes/`, in the project's work file (work-file= in the arguments, or the [SB] file) |
+| 2 | build | designer (mode=redesign): redesign in two directions (System, and Stretch labeled proposed) from the source, the brief and every reader note in `references/notes/`, in the project's work file (work-file= in the arguments, or the [SB] file) |
 | 3 | compliance | compliance-reviewer on both directions |
 | 4 | feedback | feedback agent: one change list from Figma, Linear and Slack |
-| 5 | revise | redesigner applies only the items Sophia approved, as the next version, then compliance-reviewer |
+| 5 | revise | designer (mode=revise) applies only the items Sophia approved, as the next version, then compliance-reviewer |
 | 6 | adapter | adapter: sibling formats, then compliance-reviewer on each |
 | 7 | exporter | exporter: production check and files in `exports/` |
 | 8 | marketer | marketer: Go or No-go with a fix list |
@@ -52,7 +52,7 @@ Arguments in plain words: `from <step>` starts there (default: the first step), 
 Stop only where Sophia has something to decide. When a step leaves nothing for her, say so in one line and go straight on. When you do stop, show what she needs and wait for her answer in this session before going on.
 
 1. **After intake.** Stop only if something that matters is missing or unclear: client, audience, required language, due date, or which frame to work on. Ask for it; don't build on guesses. If nothing is missing, print the brief in a few lines (job, audience, client rules that apply) and go on to the next step.
-2. **After review.** Always stop after a build: Sophia picks the direction. Show the redesigner's concepts and recommendation with frame names, and both compliance reports. If compliance failed or flagged something, recommend fixing it as a revision (a new version, never an overwrite). Ask which direction to take forward and whether to go on. Later steps (feedback, revise, adapter, exporter) work on the chosen direction only. When the run starts after build (`from feedback` or later), ask which direction if it isn't clear from the links.
+2. **After review.** Always stop after a build: Sophia picks the direction. Show the designer's concepts and recommendation with frame names, and both compliance reports. If compliance failed or flagged something, recommend fixing it as a revision (a new version, never an overwrite). Ask which direction to take forward and whether to go on. Later steps (feedback, revise, adapter, exporter) work on the chosen direction only. When the run starts after build (`from feedback` or later), ask which direction if it isn't clear from the links.
 3. **Feedback.** Feedback needs reviewers to have seen the new version. If there's no feedback on it yet, end the run here: say the project is waiting on reviewers and give the command to resume, e.g. `/pipeline DES-123 from feedback`. If there is feedback, show the change list and wait for Sophia to mark each item apply, skip or ask.
 4. **Revise.** Apply only the items she marked apply. If none, say so and skip to the adapter step.
 5. **Adapt.** Use the formats in the arguments. With none, show the adapter's recommendation and ask which, if any, to build. Skip if she wants none.

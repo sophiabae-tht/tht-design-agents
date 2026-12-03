@@ -88,7 +88,7 @@ export interface TicketSummary {
   id: string;
   name: string;
   links: ProjectLink[];
-  /** Where the redesigner and adapter build. isDefault = the [SB] file. */
+  /** Where the designer and adapter build. isDefault = the [SB] file. */
   workFile?: ProjectLink & { isDefault: boolean; isOfficial: boolean };
   updatedAt: number;
   status: SessionStatus | "queued" | "none";
@@ -136,8 +136,8 @@ export interface IncomingEvent {
 }
 
 /**
- * Commands were renamed to their agent's name on 2026-12-02 (single-command agents only; the redesigner keeps
- * /build and /revise, and the graphic and brand designers keep /graphic and /brand). Old names still in Redis (sessions, queued steps, project steps) or typed out of habit
+ * Commands were renamed to their agent's name on 2026-12-02 (single-command agents only; the designer keeps
+ * /build, /revise, /graphic and /brand, one per mode). Old names still in Redis (sessions, queued steps, project steps) or typed out of habit
  * map to the new ones here.
  */
 export const LEGACY_COMMANDS: Record<string, string> = {
@@ -151,16 +151,35 @@ export const LEGACY_COMMANDS: Record<string, string> = {
 };
 export const canonicalCommand = (c: string) => LEGACY_COMMANDS[c] ?? c;
 
+/**
+ * The redesigner, graphic designer and brand designer were merged into one designer agent on 2026-12-03.
+ * Agent runs still in Redis under the old names count as the designer.
+ */
+export const LEGACY_AGENTS: Record<string, string> = {
+  redesigner: "designer",
+  "graphic-designer": "designer",
+  "brand-designer": "designer",
+};
+export const canonicalAgent = (t: string) => LEGACY_AGENTS[t] ?? t;
+
+/** The designer's mode for each command that calls it. */
+export const DESIGNER_MODES: Record<string, string> = {
+  build: "redesign",
+  revise: "revise",
+  graphic: "explore",
+  brand: "system",
+};
+
 export const NO_TICKET = "NO-TICKET";
 
 /** Commands the dashboard may queue. Each takes a ticket ID. */
 /** `edits`: the step changes frames in the [SB] file, so only one such step runs per project at a time. */
 export const PIPELINE = [
   { command: "intake", label: "Intake", agent: "intake", edits: false },
-  { command: "build", label: "Build", agent: "redesigner", edits: true },
+  { command: "build", label: "Build", agent: "designer", edits: true },
   { command: "compliance", label: "Review", agent: "compliance-reviewer", edits: false },
   { command: "feedback", label: "Feedback", agent: "feedback", edits: false },
-  { command: "revise", label: "Revise", agent: "redesigner", edits: true },
+  { command: "revise", label: "Revise", agent: "designer", edits: true },
   { command: "adapter", label: "Adapt", agent: "adapter", edits: true },
   { command: "exporter", label: "Export", agent: "exporter", edits: true },
   { command: "marketer", label: "Preflight", agent: "marketer", edits: false },

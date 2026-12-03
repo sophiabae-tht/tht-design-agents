@@ -147,7 +147,7 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
   const changeWorkFile = async (pid: string) => {
     const current = state?.tickets.find((t) => t.id === pid)?.workFile;
     const input = window.prompt(
-      "Figma file or page link the redesigner and adapter build in. Leave empty for [SB] Assets.",
+      "Figma file or page link the designer and adapter build in. Leave empty for [SB] Assets.",
       current && !current.isDefault ? current.url : "",
     );
     if (input === null) return;
