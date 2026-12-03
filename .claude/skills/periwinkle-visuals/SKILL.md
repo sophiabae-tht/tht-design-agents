@@ -39,7 +39,7 @@ Soft brand light behind the member at the center. Backgrounds carry two faint li
 - Member circle, icons, headline accents: `illo/brandMid` (#6773EE). Steps: `illo/brandMidWeak` #B1BBEC, `illo/brandWeak` #D9E1F7, `illo/brandWeaker` #EEF0FB.
 - Color that carries white text: `fill/brandStrong` #4754EB (white passes at any size). Dark stage: `background/inverse` #1A2066.
 - Aquamarine (`illo/accent*`, `fill/accentStrong`) only for success, done, health, upward movement, and the faint second light. Never decoration, never on text alone.
-- Never raw hex in Thrive work, except the isometric Fireside render palette (see visual-language).
+- Never raw hex in Thrive work, except the isometric Fireside render palette (see visual-language) and print. On print, use the values from the Thrive Print-Safe Colors page in Marketing Collateral and name the swatch each one comes from. If a color has no print-safe equivalent, flag it; don't invent one.
 
 **Light.** Use the library `gradientBG` / `gradientBGDesktop` components (weak, Default, strong). Strong is the ceiling for anything members see. Two lights, blue dominant, mint faint and opposite. Dark B2B stage: `gradient/brandDeep` **(proposed)**.
 
@@ -107,7 +107,7 @@ Soft brand light behind the member at the center. Backgrounds carry two faint li
 - Section titles use an underscore divider (e.g. `05_Typography`, `Social series_4:5`); section containers have transparent fills.
 - Explore in [SB] Assets / Experimentations before touching an official file. The Periwinkle Hour reference frames live on its **brand direction** page.
 - Auto layout on every container; camelCase component names; component descriptions with states, data rules, and accessibility notes.
-- If General Sans can't load through the connection, build with Hanken Grotesk as a stand-in instead of stopping.
+- General Sans Variable only. If it can't load through the connection, stop and tell Sophia; don't substitute another font.
 
 ## 8. Review checklist (run before sharing)
 

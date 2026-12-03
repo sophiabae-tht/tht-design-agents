@@ -43,7 +43,7 @@ Arguments in plain words: `from <step>` starts there (default: the first step), 
 ## How to run it
 
 - Before each step, print one line counting only the steps being run, e.g. `Step 2 of 6 · Review`. Run the steps one at a time; never two at once.
-- Each agent keeps every approval it already has. A go-ahead at a stop below, or going straight on past one, only moves the run to the next step. It never approves a Figma write outside the [SB] file, a Linear comment, a Notion write, a Slack message or anything leaving Thrive. Those are still asked for one by one.
+- Each agent keeps every approval it already has. A go-ahead at a stop below, or going straight on past one, only moves the run to the next step. It never approves a Figma write outside the [SB] file, a Linear comment, a Notion write, a Slack message or anything leaving Thrive. Those are still asked for one by one. Agents never make Notion, Linear or Slack writes themselves: they hand back drafts, and you show each one to Sophia, ask, and make the write in this session.
 - Never skip a step silently. If a step doesn't apply (no adapt formats wanted, for example), say so and why, then move on.
 - If a step fails or a tool is unavailable, stop the run there. Don't work around it.
 

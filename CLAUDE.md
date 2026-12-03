@@ -64,6 +64,8 @@ Ask Sophia first: Linear comments; any Slack message, reply, or Slack draft; Fig
 
 Figma writes (`use_figma`, `upload_assets`) in the [SB] Assets / Experimentations file run without asking. A guard hook (`.claude/hooks/figma-guard.mjs`) checks the file key on every call: any other file asks first, and the official Marketing Collateral file and the Design Library always ask. Agents (subagents) are refused outright on any file but [SB], because their approval prompts are hidden from Sophia: they read with the read tools, and an edit elsewhere goes back to the main session, which asks. Before every call, still state which file and which frame you're about to change.
 
+Notion, Linear and Slack writes are always in front of Sophia. Agents (subagents) have no write tools for them: they draft the write (page and fields, or comment text) in their hand-off, and the main session shows it to Sophia, asks, and makes it. A second guard hook (`.claude/hooks/write-guard.mjs`) backs this up: it refuses those writes from agents and makes every one in the main session ask, whatever the permission lists say.
+
 ## Senior bar
 
 Every agent works like a senior designer on a strong in-house team.

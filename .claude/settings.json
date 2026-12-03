@@ -49,7 +49,52 @@
       "mcp__claude_ai_Slack__slack_get_reactions",
       "WebFetch",
       "Bash(node generative/*)",
-      "Edit(/references/notes/**)"
+      "Edit(/references/notes/**)",
+      "mcp__58fa6569-d5ea-49c7-8400-082a735141ad__whoami",
+      "mcp__58fa6569-d5ea-49c7-8400-082a735141ad__create_session",
+      "mcp__58fa6569-d5ea-49c7-8400-082a735141ad__get_metadata",
+      "mcp__58fa6569-d5ea-49c7-8400-082a735141ad__get_screenshot",
+      "mcp__58fa6569-d5ea-49c7-8400-082a735141ad__get_design_context",
+      "mcp__58fa6569-d5ea-49c7-8400-082a735141ad__get_variable_defs",
+      "mcp__58fa6569-d5ea-49c7-8400-082a735141ad__get_comments",
+      "mcp__58fa6569-d5ea-49c7-8400-082a735141ad__get_libraries",
+      "mcp__58fa6569-d5ea-49c7-8400-082a735141ad__search_design_system",
+      "mcp__58fa6569-d5ea-49c7-8400-082a735141ad__get_figma_skill",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__whoami",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__get_issue",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__list_issues",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__list_comments",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__get_attachment",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__extract_images",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__get_project",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__list_projects",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__get_team",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__list_teams",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__get_user",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__list_users",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__list_issue_labels",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__list_project_labels",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__list_issue_statuses",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__get_issue_status",
+      "mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-search",
+      "mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-fetch",
+      "mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-query-data-sources",
+      "mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-query-multiple-data-sources",
+      "mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-get-comments",
+      "mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-get-users",
+      "mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-get-teams",
+      "mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-list-page-backlinks",
+      "mcp__b84ffa1d-c9e6-4606-9447-de88d4fc7534__slack_read_channel",
+      "mcp__b84ffa1d-c9e6-4606-9447-de88d4fc7534__slack_read_thread",
+      "mcp__b84ffa1d-c9e6-4606-9447-de88d4fc7534__slack_read_file",
+      "mcp__b84ffa1d-c9e6-4606-9447-de88d4fc7534__slack_read_canvas",
+      "mcp__b84ffa1d-c9e6-4606-9447-de88d4fc7534__slack_read_user_profile",
+      "mcp__b84ffa1d-c9e6-4606-9447-de88d4fc7534__slack_search_public",
+      "mcp__b84ffa1d-c9e6-4606-9447-de88d4fc7534__slack_search_public_and_private",
+      "mcp__b84ffa1d-c9e6-4606-9447-de88d4fc7534__slack_search_channels",
+      "mcp__b84ffa1d-c9e6-4606-9447-de88d4fc7534__slack_search_users",
+      "mcp__b84ffa1d-c9e6-4606-9447-de88d4fc7534__slack_list_user_channels",
+      "mcp__b84ffa1d-c9e6-4606-9447-de88d4fc7534__slack_get_reactions"
     ],
     "ask": [
       "mcp__claude_ai_Figma__create_new_file",
@@ -71,7 +116,27 @@
       "mcp__claude_ai_Slack__slack_schedule_message",
       "mcp__claude_ai_Slack__slack_add_reaction",
       "mcp__claude_ai_Slack__slack_create_canvas",
-      "mcp__claude_ai_Slack__slack_update_canvas"
+      "mcp__claude_ai_Slack__slack_update_canvas",
+      "mcp__58fa6569-d5ea-49c7-8400-082a735141ad__create_new_file",
+      "mcp__58fa6569-d5ea-49c7-8400-082a735141ad__create_branch",
+      "mcp__58fa6569-d5ea-49c7-8400-082a735141ad__generate_image",
+      "mcp__58fa6569-d5ea-49c7-8400-082a735141ad__generate_vector_illustration",
+      "mcp__58fa6569-d5ea-49c7-8400-082a735141ad__html_to_figma",
+      "mcp__58fa6569-d5ea-49c7-8400-082a735141ad__send_code_to_figma",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__save_comment",
+      "mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-create-pages",
+      "mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-update-page",
+      "mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-create-database",
+      "mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-update-data-source",
+      "mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-create-view",
+      "mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-create-comment",
+      "mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-move-pages",
+      "mcp__b84ffa1d-c9e6-4606-9447-de88d4fc7534__slack_send_message",
+      "mcp__b84ffa1d-c9e6-4606-9447-de88d4fc7534__slack_send_message_draft",
+      "mcp__b84ffa1d-c9e6-4606-9447-de88d4fc7534__slack_schedule_message",
+      "mcp__b84ffa1d-c9e6-4606-9447-de88d4fc7534__slack_add_reaction",
+      "mcp__b84ffa1d-c9e6-4606-9447-de88d4fc7534__slack_create_canvas",
+      "mcp__b84ffa1d-c9e6-4606-9447-de88d4fc7534__slack_update_canvas"
     ],
     "deny": [
       "mcp__claude_ai_Linear__save_issue",
@@ -85,7 +150,19 @@
       "mcp__claude_ai_Linear__delete_attachment",
       "mcp__claude_ai_Linear__delete_status_update",
       "mcp__claude_ai_Linear__retire_issue_label",
-      "mcp__claude_ai_Linear__retire_project_label"
+      "mcp__claude_ai_Linear__retire_project_label",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__save_issue",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__save_issue_label",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__create_issue_label",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__save_project_label",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__create_attachment",
+      "mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-delete-pages",
+      "mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-delete-databases",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__delete_comment",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__delete_attachment",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__delete_status_update",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__retire_issue_label",
+      "mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__retire_project_label"
     ]
   },
   "hooks": {
@@ -115,11 +192,21 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "mcp__claude_ai_Figma__use_figma|mcp__claude_ai_Figma__upload_assets",
+        "matcher": "mcp__.*__use_figma|mcp__.*__upload_assets",
         "hooks": [
           {
             "type": "command",
             "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/figma-guard.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__(claude_ai_Notion|218735b5-4996-437b-9b68-0fce0c23cd9d)__notion-(create|update|delete|move|duplicate|restore|set|resolve|upload|convert|link|complete|spawn|send|stop|calendar-(create|update|cancel))[a-z-]*|mcp__(claude_ai_Linear|f43bea29-559c-46cc-9bbf-0dcc2e14aa64)__(save|create|delete|update|merge|resolve|retire|restore|share|unshare|submit|mark|prepare)_[a-z_]*|mcp__(claude_ai_Slack|b84ffa1d-c9e6-4606-9447-de88d4fc7534)__slack_(send|schedule|create|update|add|complete|get_file_upload)[a-z_]*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/write-guard.sh\"",
             "timeout": 10
           }
         ]
