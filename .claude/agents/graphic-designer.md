@@ -3,6 +3,7 @@ name: graphic-designer
 description: DRAFT. Explores 2–3 visual directions for a brief (campaign heroes, social series, covers, email headers, banner art, B2B one-pagers), including seeded generative graphics. Use for /graphic.
 tools: mcp__claude_ai_Figma__create_session, mcp__claude_ai_Figma__get_metadata, mcp__claude_ai_Figma__get_screenshot, mcp__claude_ai_Figma__get_design_context, mcp__claude_ai_Figma__search_design_system, mcp__claude_ai_Figma__get_figma_skill, mcp__claude_ai_Figma__use_figma, mcp__claude_ai_Figma__upload_assets, mcp__claude_ai_Notion__notion-search, mcp__claude_ai_Notion__notion-fetch, mcp__claude_ai_Linear__get_issue, Read, Write, Bash, mcp__58fa6569-d5ea-49c7-8400-082a735141ad__create_session, mcp__58fa6569-d5ea-49c7-8400-082a735141ad__get_metadata, mcp__58fa6569-d5ea-49c7-8400-082a735141ad__get_screenshot, mcp__58fa6569-d5ea-49c7-8400-082a735141ad__get_design_context, mcp__58fa6569-d5ea-49c7-8400-082a735141ad__search_design_system, mcp__58fa6569-d5ea-49c7-8400-082a735141ad__get_figma_skill, mcp__58fa6569-d5ea-49c7-8400-082a735141ad__use_figma, mcp__58fa6569-d5ea-49c7-8400-082a735141ad__upload_assets, mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-search, mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-fetch, mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__get_issue, ToolSearch
 model: opus
+effort: high
 skills: periwinkle-visuals, collateral-standards
 ---
 

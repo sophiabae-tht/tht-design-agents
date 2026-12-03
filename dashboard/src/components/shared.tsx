@@ -51,6 +51,8 @@ interface StepEvent {
   command: string;
   st: string;
   at: number;
+  /** When the agent (or the single-step session) started. Agents started together belong to one batch. */
+  start: number;
   session: Session;
 }
 
@@ -66,23 +68,34 @@ function stepEvents(sessions: Session[]): StepEvent[] {
         if (!command) continue;
         // A running agent takes the session's live state (working, needs you, stalled).
         const st = a.status === "failed" ? "failed" : a.status === "running" ? finished(statusOf(s)) : "done";
-        out.push({ command, st, at: a.endedAt ?? a.startedAt, session: s });
+        out.push({ command, st, at: a.endedAt ?? a.startedAt, start: a.startedAt, session: s });
       }
     } else if (s.command && PIPELINE.some((p) => p.command === s.command)) {
-      out.push({ command: s.command, st: finished(statusOf(s)), at: s.updatedAt, session: s });
+      out.push({ command: s.command, st: finished(statusOf(s)), at: s.updatedAt, start: s.startedAt, session: s });
     }
   }
   return out;
 }
 
 /** One pipeline step's state for a project: queued/launched, its latest run's status, done, or none. */
+// Compliance runs one reviewer per direction (or per format) at the same time. A step with several agents shows
+// the state that matters most: one still working or waiting beats one that failed, which beats done.
+const STEP_RANK: Record<string, number> = { waiting: 5, running: 4, starting: 4, stale: 3, failed: 2, done: 1 };
+const BATCH_MS = 2 * 60 * 1000;
+
 function stepState(command: string, events: StepEvent[], queue: QueueItem[]) {
-  const last = events.filter((e) => e.command === command).sort((a, b) => b.at - a.at)[0];
+  const mine = events.filter((e) => e.command === command);
+  const last = [...mine].sort((a, b) => b.at - a.at)[0];
   const latest = last?.session;
   const q = queue.find((x) => x.command === command && (x.status === "queued" || x.status === "launched"));
   if (q) return { st: q.status === "queued" ? "queued" : "launched", latest, q };
   if (!last) return { st: "none", latest, q };
-  return { st: last.st, latest, q };
+  // Agents in the same session that are still live, or started alongside the latest one.
+  const batch = mine.filter(
+    (e) => e.session === last.session && ((STEP_RANK[e.st] ?? 0) >= STEP_RANK.stale || Math.abs(e.start - last.start) < BATCH_MS),
+  );
+  const shown = batch.sort((a, b) => (STEP_RANK[b.st] ?? 0) - (STEP_RANK[a.st] ?? 0) || b.at - a.at)[0] ?? last;
+  return { st: shown.st, latest, q };
 }
 
 /** Every pipeline step for one project's sessions and queue. */

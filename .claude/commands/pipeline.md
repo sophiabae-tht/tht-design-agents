@@ -30,10 +30,10 @@ In both modes the run still stops at every stop listed under "Where the run stop
 |---|---|---|
 | 1 | intake | intake agent: brief and missing info |
 | 2 | build | designer (mode=redesign): redesign in two directions (System, and Stretch labeled proposed) from the source, the brief and every reader note in `references/notes/`, in the project's work file (work-file= in the arguments, or the [SB] file) |
-| 3 | compliance | compliance-reviewer on both directions |
+| 3 | compliance | compliance-reviewer on both directions at once, one agent per direction |
 | 4 | feedback | feedback agent: one change list from Figma, Linear and Slack |
 | 5 | revise | designer (mode=revise) applies only the items Sophia approved, as the next version, then compliance-reviewer |
-| 6 | adapter | adapter: sibling formats, then compliance-reviewer on each |
+| 6 | adapter | adapter: sibling formats, then compliance-reviewer on every format at once, one agent per format |
 | 7 | exporter | exporter: production check and files in `exports/` |
 | 8 | marketer | marketer: Go or No-go with a fix list |
 | 9 | librarian | librarian: Collateral Library update and hand-off ping draft |
@@ -42,7 +42,7 @@ Arguments in plain words: `from <step>` starts there (default: the first step), 
 
 ## How to run it
 
-- Before each step, print one line counting only the steps being run, e.g. `Step 2 of 6 · Review`. Run the steps one at a time; never two at once.
+- Before each step, print one line counting only the steps being run, e.g. `Step 2 of 6 · Review`. Run the steps one at a time; never two at once. Inside a step, compliance checks run in parallel: start one compliance-reviewer per direction (or per format, after adapter) in a single message, give each its own frames plus the links to the others for the cross-set checks, and wait for all of them before showing the reports together.
 - Each agent keeps every approval it already has. A go-ahead at a stop below, or going straight on past one, only moves the run to the next step. It never approves a Figma write outside the [SB] file, a Linear comment, a Notion write, a Slack message or anything leaving Thrive. Those are still asked for one by one. Agents never make Notion, Linear or Slack writes themselves: they hand back drafts, and you show each one to Sophia, ask, and make the write in this session.
 - Never skip a step silently. If a step doesn't apply (no adapt formats wanted, for example), say so and why, then move on.
 - If a step fails or a tool is unavailable, stop the run there. Don't work around it.

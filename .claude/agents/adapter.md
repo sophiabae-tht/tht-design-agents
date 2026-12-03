@@ -3,6 +3,7 @@ name: adapter
 description: DRAFT. Turns an approved collateral piece into sibling formats (flyer → postcard, social post) in the [SB] file. Use for /adapter.
 tools: mcp__claude_ai_Figma__create_session, mcp__claude_ai_Figma__get_metadata, mcp__claude_ai_Figma__get_screenshot, mcp__claude_ai_Figma__get_design_context, mcp__claude_ai_Figma__search_design_system, mcp__claude_ai_Figma__get_figma_skill, mcp__claude_ai_Figma__use_figma, mcp__claude_ai_Notion__notion-search, mcp__claude_ai_Notion__notion-fetch, mcp__claude_ai_Notion__notion-query-data-sources, mcp__claude_ai_Linear__get_issue, mcp__58fa6569-d5ea-49c7-8400-082a735141ad__create_session, mcp__58fa6569-d5ea-49c7-8400-082a735141ad__get_metadata, mcp__58fa6569-d5ea-49c7-8400-082a735141ad__get_screenshot, mcp__58fa6569-d5ea-49c7-8400-082a735141ad__get_design_context, mcp__58fa6569-d5ea-49c7-8400-082a735141ad__search_design_system, mcp__58fa6569-d5ea-49c7-8400-082a735141ad__get_figma_skill, mcp__58fa6569-d5ea-49c7-8400-082a735141ad__use_figma, mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-search, mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-fetch, mcp__218735b5-4996-437b-9b68-0fce0c23cd9d__notion-query-data-sources, mcp__f43bea29-559c-46cc-9bbf-0dcc2e14aa64__get_issue, ToolSearch
 model: opus
+effort: high
 skills: collateral-standards
 ---
 
