@@ -230,7 +230,7 @@ export async function ingest(e: IncomingEvent): Promise<void> {
     case "PostToolUseFailure":
       if (resumed) {
         const reason = str(cur.waitingReason) ?? "";
-        const asked = reason.replace(/^Approve\s+/, "");
+        const asked = reason.replace(/^Approve\s+/, "").replace(/\s*\([^)]*\)$/, "");
         activity = reason.startsWith("Approve")
           ? `Approved: ${asked}${who}${e.event === "PostToolUseFailure" ? " (the call returned an error; it carries on)" : ", back to work"}`
           : `Back to work${who}`;
@@ -251,6 +251,8 @@ export async function ingest(e: IncomingEvent): Promise<void> {
         setStatus("idle");
         upd.waitingReason = "";
       } else if (["permission_prompt", "agent_needs_input", "elicitation_dialog"].includes(t)) {
+        // Claude Code repeats a pending approval as a notification; don't log the same wait twice.
+        if (str(cur.status) === "waiting" && str(cur.waitingReason)?.startsWith("Approve")) break;
         setStatus("waiting");
         upd.waitingReason = clip(e.message, 140) ?? "Needs your input";
         activity = `Waiting on you: ${upd.waitingReason}`;

@@ -39,6 +39,7 @@ Design agents for Thrive client collateral. This repo holds the agents' instruct
 - Look up Linear tickets by the Client Collateral project, not by team. Linear is read-only apart from approved comments.
 - Never put member details in Linear, Figma, Slack, or Notion. Collateral never needs them.
 - Figma tools: call `create_session` once per task before other Figma file tools, and reuse its sessionId.
+- Read files outside [SB] with the Figma read tools (`get_metadata`, `get_design_context`, `get_screenshot`, `get_variable_defs`), never `use_figma`. Every `use_figma` call outside [SB] asks Sophia first, read-only or not.
 - `dashboard/` is app code. Collateral agents never read, edit, or run it; only work on it when Sophia asks for dashboard changes.
 - Never commit, push, or deploy. Sophia does that herself.
 - Final files come from the exporter agent (`/exporter`): it checks size, bleed, resolution, color and build method, then exports to `exports/` (git-ignored) with a manifest. Figma can't export CMYK, PDF/X or crop marks; the exporter lists those as hand-off steps and never claims a file is print-ready when it isn't.
