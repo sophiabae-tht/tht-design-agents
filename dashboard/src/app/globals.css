@@ -710,3 +710,28 @@ ul.helpSteps { list-style: disc; }
 .cardActions { display: flex; padding-top: 8px; border-top: 1px solid var(--line); }
 .moveSession { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; }
 .moveSession select { flex: 1; min-width: 0; text-align: left; cursor: pointer; }
+
+/* ---------- action log (every tool call in a run, with its live status) ---------- */
+.modelTag { white-space: nowrap; }
+.actionToggle { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
+.actionLog { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.actionFilter { display: flex; flex-wrap: wrap; gap: 6px; }
+.actionFilter .btn.on { background: var(--brand-weaker); border-color: transparent; color: var(--text-strong); }
+.actionTally { margin: 0; }
+.actionList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 360px; overflow: auto; }
+.actionRow { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 4px 6px; border-radius: var(--r-sm); }
+.actionRow.waiting { background: #fff1dc; }
+.actionRow.failed { background: #fdecea; }
+.actionIcon { display: inline-grid; place-items: center; height: 20px; color: var(--text-weaker); }
+.actionIcon.running { color: var(--brand-mid); }
+.actionIcon.running svg { animation: actionSpin 1s linear infinite; }
+.actionIcon.waiting { color: var(--amber); }
+.actionIcon.done { color: var(--mint); }
+.actionIcon.failed { color: var(--rose); }
+.actionBody { display: flex; flex-direction: column; min-width: 0; }
+.actionDetail { overflow-wrap: anywhere; }
+.actionError { color: var(--rose); overflow-wrap: anywhere; }
+.actionWhen { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
+@keyframes actionSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .actionIcon.running svg { animation: none; } }
+.cardTitle h3 .modelTag { margin-left: 6px; font-weight: 400; vertical-align: 1px; }

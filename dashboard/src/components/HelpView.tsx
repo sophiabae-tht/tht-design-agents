@@ -63,7 +63,8 @@ export default function HelpView() {
             <li><strong className="c-strong">Needs you</strong> counts sessions waiting on an approval or answer. Open the session&apos;s window to respond.</li>
             <li><strong className="c-strong">Agents</strong> shows what each agent is doing now and where.</li>
             <li><strong className="c-strong">Unfiled sessions</strong> haven&apos;t named a ticket or Figma link yet. They move to a project as soon as they do.</li>
-            <li>Only status is sent: session, agent, tool name and ticket. Never prompts or content.</li>
+            <li><strong className="c-strong">Actions</strong> on a run card lists every tool call, newest first, with its status: running, waiting on you, done (and how long it took) or failed (and why). Filter by the main session or one agent.</li>
+            <li>Only status is sent: session, agent, model, tool name, ticket, and a short label per tool call (Figma file and node, the agent&apos;s own description of the call, a file name or Linear ID). Never prompts, commands or content, and nothing from Notion or Slack.</li>
           </ul>
         </Panel>
 

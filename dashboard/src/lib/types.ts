@@ -14,6 +14,29 @@ export interface AgentRun {
   endedAt?: number;
   tool?: string;
   summary?: string;
+  /** Model the agent runs on: an alias from its definition ("opus") until it finishes, then the exact model ID. */
+  model?: string;
+  /** Tool calls this agent made. */
+  actions?: number;
+}
+
+/** What one tool call is doing now. */
+export type ActionStatus = "running" | "waiting" | "done" | "failed";
+
+/** One tool call in a session, with its live status. */
+export interface AgentAction {
+  id: string;
+  ts: number;
+  /** Readable tool name, e.g. "Figma: get screenshot". */
+  tool: string;
+  /** Short safe label for what the call works on, e.g. "[SB] Assets · node 12:34 · build v2 cover". */
+  detail?: string;
+  /** The agent run that made the call; missing = the main session. */
+  agentId?: string;
+  agent?: string;
+  status: ActionStatus;
+  endedAt?: number;
+  error?: string;
 }
 
 export interface Session {
@@ -34,6 +57,10 @@ export interface Session {
   queueId?: string;
   agents: AgentRun[];
   stale?: boolean;
+  /** Model the main session runs on, e.g. "claude-opus-5-5". */
+  model?: string;
+  /** Tool calls made in this session, by the main session and its agents. */
+  actionCount?: number;
 }
 
 export interface QueueItem {
@@ -123,8 +150,14 @@ export interface IncomingEvent {
   summary?: string;
   /** On Stop: the line where the turn asks Sophia for something (a question, a decision, an approval). */
   asks?: string;
-  /** For approval prompts: what is being asked, e.g. "Marketing Collateral (official): read fills of …". */
+  /** For tool calls and approval prompts: a short safe label for what the call works on. */
   detail?: string;
+  /** Ties a tool call's start to its outcome. */
+  toolUseId?: string;
+  /** On PostToolUseFailure: the error, clipped. */
+  error?: string;
+  /** On SessionStart and Stop: the session's model. On SubagentStart and SubagentStop: the agent's. */
+  model?: string;
   command?: string;
   /** Project ID from THT_PROJECT when the queue runner started the session. */
   project?: string;

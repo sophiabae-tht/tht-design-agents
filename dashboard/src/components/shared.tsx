@@ -520,3 +520,24 @@ export function ActivityList({ events }: { events: ActivityEvent[] }) {
     </ul>
   );
 }
+
+/** "claude-opus-5-5" → "Opus 5.5", "sonnet" → "Sonnet", "claude-sonnet-5-5[1m]" → "Sonnet 5.5 (1M)". */
+export function modelLabel(m?: string): string | undefined {
+  if (!m) return undefined;
+  const long = /\[1m\]$/i.test(m) ? " (1M)" : "";
+  const id = m.replace(/\[1m\]$/i, "");
+  const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+  const full = id.match(/^claude-([a-z]+)-(\d{1,2})(?:-(\d{1,2}))?(?:-\d{8})?$/);
+  if (full) return `${cap(full[1])} ${full[2]}${full[3] ? `.${full[3]}` : ""}${long}`;
+  if (id === "inherit") return "Session's model";
+  if (/^[a-z]+$/.test(id)) return cap(id) + long;
+  return m;
+}
+
+/** "4.2s", "1m 05s". */
+export function duration(ms: number) {
+  if (ms < 1000) return `${Math.max(0, Math.round(ms))}ms`;
+  if (ms < 60_000) return `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)}s`;
+  const m = Math.floor(ms / 60_000);
+  return `${m}m ${String(Math.round((ms % 60_000) / 1000)).padStart(2, "0")}s`;
+}

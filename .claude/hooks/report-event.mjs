@@ -1,7 +1,8 @@
 // Reads one Claude Code hook event from stdin and POSTs a trimmed version to the dashboard.
-// Sends labels only (session, agent, tool name, ticket, short summaries), never tool inputs or prompt text.
+// Sends labels only (session, agent, model, tool name, a short safe label per tool call, ticket, short summaries),
+// never raw tool inputs, commands or prompt text. See actionDetail for what a tool call's label may contain.
 // Config: ~/.config/tht-agent-dashboard/env (DASHBOARD_URL, INGEST_TOKEN). Missing config = do nothing.
-import { readFileSync } from "node:fs";
+import { closeSync, fstatSync, openSync, readFileSync, readSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 
@@ -42,7 +43,86 @@ function linkIdsFromText(input) {
 
 const clip = (s, n) => (typeof s === "string" && s ? s.replace(/\s+/g, " ").trim().slice(0, n) : undefined);
 
-const ASK = /\?\s*$|waiting on you|waiting for you|your (approval|go-ahead|call|decision|answer|ok)\b|\b(reply|answer) with\b|\bsay (so|whether|which|yes|go)\b|\blet me know\b|\bwant me to\b|\bshould i\b|\bonce you'?ve approved\b|\bpick (one|a direction)\b|\bwhich (one|direction|option)\b/i;
+// ---------- actions ----------
+
+const FIGMA_FILES = { "6VodVZKdmJr5Q8kmJ7RKeO": "[SB] Assets", "2dFbNm21bGRwSmNunVKZAu": "Marketing Collateral (official)", "2qInscNwKFev5GvfLGyI0d": "Design Library" };
+const ISSUE_ID = new RegExp(`^(?:${LINEAR_TEAMS.join("|")})-\\d{1,6}$`, "i");
+
+/**
+ * A short, safe label for what one tool call works on. Only labels the agent wrote about its own call (Figma and
+ * Bash descriptions), file names, Figma file and node IDs, Linear ticket IDs, skill and agent names, and web hosts.
+ * Never commands, file contents, search text, prompts, or anything from Notion or Slack.
+ */
+function actionDetail(tool, input) {
+  if (!tool || !input || typeof input !== "object") return undefined;
+  const parts = [];
+  const name = tool.startsWith("mcp__") ? tool.split("__").slice(2).join("__") : tool;
+  if (/Figma|58fa6569/.test(tool)) {
+    if (input.fileKey) parts.push(FIGMA_FILES[input.fileKey] ?? `Figma file ${String(input.fileKey).slice(0, 30)}`);
+    if (input.nodeId) parts.push(`node ${String(input.nodeId).slice(0, 20)}`);
+    if (input.description) parts.push(clip(input.description, 90));
+  } else if (/Linear|f43bea29/.test(tool)) {
+    const id = [input.id, input.issueId, input.issue].find((v) => typeof v === "string" && ISSUE_ID.test(v));
+    if (id) parts.push(id.toUpperCase());
+  } else if (tool === "Bash") {
+    if (input.description) parts.push(clip(input.description, 90));
+  } else if (["Read", "Edit", "Write", "NotebookEdit"].includes(tool)) {
+    const p = input.file_path ?? input.notebook_path;
+    if (typeof p === "string") parts.push(basename(p));
+  } else if (tool === "Agent" || tool === "Task") {
+    parts.push([input.subagent_type, clip(input.description, 70)].filter(Boolean).join(": "));
+  } else if (tool === "Skill") {
+    if (input.skill) parts.push(`/${clip(input.skill, 40)}`);
+  } else if (tool === "WebFetch" && typeof input.url === "string") {
+    try { parts.push(new URL(input.url).hostname); } catch {}
+  } else if (name === "create_session" && input.fileKey) {
+    parts.push(FIGMA_FILES[input.fileKey] ?? "Figma file");
+  }
+  const s = parts.filter(Boolean).join(" · ");
+  return s ? s.slice(0, 160) : undefined;
+}
+
+// ---------- models ----------
+
+const modelName = (m) => {
+  const id = typeof m === "string" ? m : m && typeof m === "object" ? m.id ?? m.display_name : undefined;
+  return typeof id === "string" && /^[\w.:\[\]-]{2,60}$/.test(id) ? id : undefined;
+};
+
+/** The model of the last assistant message in a transcript (reads only its last 256 KB). */
+function lastModel(path) {
+  if (typeof path !== "string" || !path) return undefined;
+  try {
+    const fd = openSync(path, "r");
+    try {
+      const size = fstatSync(fd).size;
+      const len = Math.min(size, 256 * 1024);
+      const buf = Buffer.alloc(len);
+      readSync(fd, buf, 0, len, size - len);
+      const hits = [...buf.toString("utf8").matchAll(/"model"\s*:\s*"([\w.:\[\]-]{2,60})"/g)];
+      return hits.length ? hits.at(-1)[1] : undefined;
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    return undefined;
+  }
+}
+
+/** The model an agent is set to in .claude/agents/<type>.md, e.g. "opus" or "sonnet". */
+function agentModel(type) {
+  if (typeof type !== "string" || !/^[a-z][a-z-]{0,40}$/.test(type)) return undefined;
+  try {
+    const dir = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+    const text = readFileSync(join(dir, ".claude/agents", `${type}.md`), "utf8");
+    const front = text.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
+    return modelName(front.match(/^model:\s*([^\s#]+)/m)?.[1]);
+  } catch {
+    return undefined;
+  }
+}
+
+const ASK =/\?\s*$|waiting on you|waiting for you|your (approval|go-ahead|call|decision|answer|ok)\b|\b(reply|answer) with\b|\bsay (so|whether|which|yes|go)\b|\blet me know\b|\bwant me to\b|\bshould i\b|\bonce you'?ve approved\b|\bpick (one|a direction)\b|\bwhich (one|direction|option)\b/i;
 
 /** The line where the message asks Sophia for something, from its last ~1200 characters, or undefined. */
 function askFrom(text) {
@@ -78,15 +158,19 @@ async function main() {
     queueId: process.env.THT_QUEUE_ID || undefined,
   };
 
-  // For approval prompts, say what is being asked: which Figma file, and the agent's own description of the call.
-  if (h.hook_event_name === "PermissionRequest" && h.tool_input && typeof h.tool_input === "object") {
-    const FILES = { "6VodVZKdmJr5Q8kmJ7RKeO": "[SB] Assets", "2dFbNm21bGRwSmNunVKZAu": "Marketing Collateral (official)", "2qInscNwKFev5GvfLGyI0d": "Design Library" };
-    const key = h.tool_input.fileKey;
-    const file = key ? FILES[key] ?? `Figma file ${key}` : undefined;
-    const what = clip(h.tool_input.description, 90);
-    const detail = [file, what].filter(Boolean).join(": ");
+  // Each tool call is one action on the dashboard: its id ties the start to its outcome.
+  if (["PreToolUse", "PostToolUse", "PostToolUseFailure", "PermissionRequest"].includes(h.hook_event_name)) {
+    if (typeof h.tool_use_id === "string") e.toolUseId = h.tool_use_id.slice(0, 100);
+    const detail = actionDetail(h.tool_name, h.tool_input);
     if (detail) e.detail = detail;
   }
+  if (h.hook_event_name === "PostToolUseFailure") e.error = clip(typeof h.error === "string" ? h.error : undefined, 140);
+
+  // Which model the session and each agent run on.
+  if (h.hook_event_name === "SessionStart") e.model = modelName(h.model);
+  if (h.hook_event_name === "Stop") e.model = lastModel(h.transcript_path);
+  if (h.hook_event_name === "SubagentStart") e.model = agentModel(h.agent_type);
+  if (h.hook_event_name === "SubagentStop") e.model = lastModel(h.agent_transcript_path) ?? agentModel(h.agent_type);
 
   // A turn that ends by asking Sophia something leaves the session waiting on her, whatever the command.
   // Look at the end of the last message for a question or a request for her decision.

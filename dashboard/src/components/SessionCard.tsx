@@ -1,7 +1,10 @@
 "use client";
 
+import { useState } from "react";
+import { CaretDown, CaretRight } from "@phosphor-icons/react";
 import type { Session } from "@/lib/types";
-import { Dot, Pill, agentMode, ago, appLabel, clock, statusOf, useName, useOpenIn, windowWord } from "./shared";
+import ActionLog from "./ActionLog";
+import { Dot, Pill, agentMode, ago, appLabel, clock, modelLabel, statusOf, useName, useOpenIn, windowWord } from "./shared";
 
 const AGENTS_SHOWN = 3;
 
@@ -21,6 +24,7 @@ export default function SessionCard({
   actions?: React.ReactNode;
 }) {
   const nameOf = useName();
+  const [showActions, setShowActions] = useState(false);
   // Where this session really opened when the runner reported it; otherwise the Opens in setting.
   const configured = useOpenIn();
   const app = s.openedIn ? appLabel(s.openedIn) : configured;
@@ -38,7 +42,10 @@ export default function SessionCard({
           {showProject ? (
             <button className="btn xs truncate" onClick={() => onOpen?.(s.ticket)}>{nameOf(s.ticket)}</button>
           ) : null}
-          <h3 className="t-small c-strong">{s.command ? `/${s.command}` : "Session"}</h3>
+          <h3 className="t-small c-strong">
+            {s.command ? `/${s.command}` : "Session"}
+            {s.model ? <span className="tag modelTag" title={s.model}>{modelLabel(s.model)}</span> : null}
+          </h3>
         </div>
         <Pill status={st} />
       </header>
@@ -63,8 +70,10 @@ export default function SessionCard({
               <div className="runRow">
                 <Dot status={a.status === "running" ? "running" : a.status === "failed" ? "failed" : "idle"} />
                 <span className="t-tiny c-strong">{a.type}{agentMode(a.type, s, a) ? ` · ${agentMode(a.type, s, a)}` : ""}</span>
+                {a.model ? <span className="tag modelTag" title={a.model}>{modelLabel(a.model)}</span> : null}
                 <span className="t-tiny c-weaker">
                   {a.status === "running" ? (a.tool ? `using ${a.tool}` : "working") : `finished ${a.endedAt ? ago(a.endedAt, now) : ""}`}
+                  {a.actions ? ` · ${a.actions} action${a.actions === 1 ? "" : "s"}` : ""}
                 </span>
               </div>
               {a.summary && a.status !== "running" ? <p className="agentSummary t-tiny c-weak clamp2">{a.summary}</p> : null}
@@ -72,6 +81,17 @@ export default function SessionCard({
           ))}
         </ul>
       ) : null}
+
+      <button
+        className="btn xs actionToggle"
+        aria-expanded={showActions}
+        onClick={() => setShowActions((v) => !v)}
+        title="Every tool call in this run, with its live status"
+      >
+        {showActions ? <CaretDown size={12} weight="bold" /> : <CaretRight size={12} weight="bold" />}
+        {showActions ? "Hide actions" : `Actions${s.actionCount ? ` (${s.actionCount})` : ""}`}
+      </button>
+      {showActions ? <ActionLog s={s} now={now} /> : null}
 
       <footer className="t-tiny c-weaker">
         Started {clock(s.startedAt)} · updated {ago(s.updatedAt, now)}
