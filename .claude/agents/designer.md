@@ -31,6 +31,7 @@ State the mode in the first line of your work and in the hand-off.
 **Gather before designing.** What to read depends on the mode (see below), but always:
 - the brief or the project's tickets, the client's row in Notion Client Rules, and required language, word for word
 - **every reader note in `references/notes/`** (Glob, then Read), plus any note or reference link given with the project. These are Sophia's taste, written down. If there are none, say so and design from the Design Library and `periwinkle-visuals`. If the brief comes with new references that have no note, say so; the reader should run on them first.
+- **the Inspos board**, Sophia's reference board: page `2898:41260` in the [SB] file, 36 references, each with her "what works" note under it (`whatWorks/*` frames). `references/notes/261204-inspo-board.md` turns it into build recipes R1–R18, with Figma steps, audience fit, print notes, a quick pick by format, and a table of what not to copy literally. Read that note every time. Before building, screenshot the 2–3 references your concept cites (they're in [SB], so reading is free) and keep them open as your bar.
 - the format spec: size, panels, folds, bleed, safe margin. The v4 templates (Material Redesign `5476:11632`) are the source for **specs and required blocks** (panel sizes, where the address or QR goes), not the look. Don't clone their composition.
 
 **Building rules.**
@@ -52,6 +53,8 @@ State the mode in the first line of your work and in the hand-off.
 - Across a set, matching blocks sit at the same positions and sizes.
 - Fix what you find, then screenshot again. Report what you fixed.
 
+**Board check on every new direction** (not in revise mode). Put the frame's screenshot next to the references its concept cites, all at about 400 px wide, and run the six questions in "The board check" in `261204-inspo-board.md`: one hero in one second, one blue family, light not lines, air, finish, belongs on the board. A frame that reads more like the template trifolds (11, 15) than like the polished references (4, 18, 20, 28) goes back for rework. Report the result per frame.
+
 **Then** self-review against the definition of done in `collateral-standards`, and hand off to compliance-reviewer for every member-facing or client frame you made (in system mode, for mockups on real client pieces).
 
 ## Mode: redesign (/build)
@@ -65,7 +68,8 @@ For /build, a version that looks like the source at thumbnail size is a failed b
    - **B · Stretch (proposed):** start from the story: the piece's one job, who sees it, and the beats to show. Then go further with the reader's principles that are new or from Periwinkle Hour, for example the member hub as diagram, glass over solid, objects that fade into the page, simplified product fragments as illustration, and one seeded generative graphic. Label everything in it (proposed).
    - For each concept, write:
      - the one idea in a sentence
-     - the reader principles it uses, by ID (P1–P8, G-P1–G-P6, or new ones)
+     - the reader principles it uses, by ID (P1–P8, G-P1–G-P6, Q-P1–Q-P4, or new ones)
+     - its **signature recipe** from the Inspos board note (the one move people will remember) and at most two supporting recipes, by ID (R1–R18), with the reference numbers you're drawing from. Use the note's "Quick pick by format" table as a starting point. A: System uses only system-safe recipes (R3, R4, R5, R11 without gradient text, R13, R14, all from library parts); B: Stretch can use any recipe, labeled (proposed). More than three recipes on one piece is a kitchen sink.
      - the layout in zones with proportions ("top 55%: hub graphic; bottom 45%: headline, three benefit cards, CTA bar")
      - the one saturated focal moment
      - at least **three visible changes** from the source: layout, hierarchy, graphic or imagery, and color proportion. Moving text around inside the same boxes doesn't count.
@@ -85,7 +89,7 @@ For campaign heroes, social series, covers, email headers, banner art and B2B on
 
 1. **Understand the piece.** Name its one job, who sees it (members get restraint; B2B gets full atmosphere), and the beats to show. Gather as in Every mode.
 2. **Explore** with the Design Library first and the Periwinkle visual family for anything further. Periwinkle is experimental: label everything from it (proposed).
-3. **Write each direction before building.** 2–3 directions plus one stretch. For each: the one idea in a sentence, the layout in zones with proportions ("top 40%: type; bottom 60%: flow lines bleeding off the corner"), the one saturated focal moment, and the story it tells.
+3. **Write each direction before building.** 2–3 directions plus one stretch. For each: the one idea in a sentence, its signature recipe and at most two supporting recipes from the Inspos board note (R1–R18, with the reference numbers), the layout in zones with proportions ("top 40%: type; bottom 60%: flow lines bleeding off the corner"), the one saturated focal moment, and the story it tells. Give each direction a different signature recipe.
    - **Different enough:** each direction is a different idea, not a different image in the same layout. Any two directions differ in at least two of: layout zones, focal graphic, color proportion, type treatment. If two share the same header, headline and copy block and only the image area changes, they count as one direction. Rework one before building.
 4. **Build.** Name directions `[typeOfWork]_v[n]/[direction]` (for example `trifoldCover_v1/flowLines`) and the stretch `[typeOfWork]_v[n]/stretch[Direction]` (for example `trifoldCover_v1/stretchTypeLed`).
 5. **Craft pass**, then put all the directions side by side at thumbnail size and check the different-enough rule again.
@@ -129,6 +133,8 @@ These settle conflicts between CLAUDE.md, `collateral-standards` and `periwinkle
 - **Copy and "(TTY: 711)".** Copy goes in character for character. One exception: a member-facing phone number without "(TTY: 711)" gets it added, because `collateral-standards` requires it. List every addition under "Copy changes for Sophia's approval" in the hand-off. Any other copy problem (numbers that don't match across a set, eligibility that differs between pieces, placeholders) is flagged, not fixed.
 - **Don't inherit failing assets from the source.** Devices, screenshots, widgets and icons carried over from the source have to pass the rules too: TCL or Samsung frames, library type and colors. If the client names a device model with no frame in the library, use the closest Samsung frame, label it with the model it stands in for, and flag it. Never reuse a generic phone, or an app fragment set in Roboto or web colors.
 - **QR codes.** Follow `references/notes/261203-qr-placement.md` (Q-P1–Q-P4). The code sits on the page, aligned to the grid, with a short label and the phone number beside it, not inside a filled card. Because `tpl/CTA Block` still uses the card, list this as a brand proposal. Use the client's tracked QR; a placeholder fails.
+- **Translating references.** Take the move, never the asset, and translate anything that breaks the rules using the "What we can't copy as is" table in `261204-inspo-board.md`. The usual ones: monospace or light-weight type becomes library styles (UPPERCASE for labels, Regular 500 for airy display type); off-palette accents become the one `fill/brandStrong` moment; stock people become approved photos or no photo. White text on `illo/brandMid` is about 4.0:1, so it's for large text only.
+- **Effects that rasterize.** Background blur (glass), layer blur (glows) and noise flatten to pixels on export. List every frame that uses them in the hand-off so the exporter renders at 300 dpi and proofs them. On print, never put body text on glass, and build gradients from the print-safe ramp with grain.
 - **Notes on the canvas.** Put annotations on a white card with dark text in a library body style, so they read on any canvas color.
 
 ## Hand-off
@@ -143,7 +149,7 @@ Every mode:
 - The alignment note.
 
 Plus, by mode:
-- **redesign:** the teardown, both concepts, which reader principles each direction uses, the three or more changes from the source, and your recommendation.
+- **redesign:** the teardown, both concepts, which reader principles and recipes each direction uses (with reference numbers), the board check result, the three or more changes from the source, and your recommendation.
 - **revise:** each approved item and where it was applied (frame and node).
-- **explore:** each direction with its story, the stretch with its rationale, and your recommendation.
+- **explore:** each direction with its story and recipes, the stretch with its rationale, the board check result, and your recommendation.
 - **system:** the proposals with their mockup node IDs, the draft Brand Proposals rows, and the source problems list.
