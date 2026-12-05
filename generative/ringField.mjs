@@ -4,12 +4,16 @@
 // field fades into the paper. Two "lens" circles, offset either side of the orb along a
 // seeded axis, cross the rings; small sparkle dots sit only where a lens crosses a ring.
 //
-// Usage: node generative/ringField.mjs [seed] [ramp] [w] [h] [cx] [cy] [orbR]
+// Usage: node generative/ringField.mjs [seed] [ramp] [w] [h] [cx] [cy] [orbR] [lensSteps] [axisMin] [axisMax] [calmX]
 //   seed  integer (use date + counter, e.g. 26120401). Same seed = same graphic.
 //   ramp  "print" (Thrive Print-Safe Colors, default) or "web".
 //   w h   canvas size in the units of the target frame (default 630 810: letter at 72 dpi with bleed).
 //   cx cy orb centre in canvas units (default 539 119).
 //   orbR  orb radius; the first ring starts just outside it (default 56).
+//   lensSteps  lens radius in ring steps from the orb (default 3: lenses stay close to the light).
+//   axisMin axisMax  seeded lens axis range in degrees (default 80..100 = near vertical, so both
+//              lenses sit on the orb's side of the page and leave the text side calm).
+//   calmX  sparkles only where x > calmX, so none land in the text column (default 0 = anywhere).
 // Output: generative/out/ringField_<ramp>_<seed>_<w>x<h>.svg
 //
 // Brand tokens in:
@@ -28,6 +32,10 @@ const H = Number(process.argv[5] ?? 810);
 const CX = Number(process.argv[6] ?? 539);
 const CY = Number(process.argv[7] ?? 119);
 const ORB_R = Number(process.argv[8] ?? 56);
+const LENS_STEPS = Number(process.argv[9] ?? 3);
+const AXIS_MIN = Number(process.argv[10] ?? 80);
+const AXIS_MAX = Number(process.argv[11] ?? 100);
+const CALM_X = Number(process.argv[12] ?? 0);
 
 const RAMPS = { print: { lens: "#7682BC" }, web: { lens: "#6773EE" } };
 const ramp = RAMPS[rampName];
@@ -56,9 +64,9 @@ for (let i = 0; i < COUNT; i++) {
 }
 
 // Lens circles: same radius, centred either side of the orb on a seeded axis.
-const axis = (-35 + rand() * 30) * (Math.PI / 180); // -35..-5 degrees
-const LENS_R = ORB_R + 16 + 6 * STEP;
-const OFF = LENS_R * 0.72;
+const axis = (AXIS_MIN + rand() * (AXIS_MAX - AXIS_MIN)) * (Math.PI / 180);
+const LENS_R = ORB_R + 16 + LENS_STEPS * STEP;
+const OFF = LENS_R * 0.6;
 const lenses = [1, -1].map((s) => ({
   x: CX + s * OFF * Math.cos(axis),
   y: CY + s * OFF * Math.sin(axis),
@@ -80,9 +88,9 @@ function intersect(c1, c2) {
 }
 const candidates = [];
 for (const L of lenses) {
-  for (const R of rings.slice(1, 8)) {
+  for (const R of rings.slice(1)) {
     for (const p of intersect(L, { x: CX, y: CY, r: R.r })) {
-      if (p.x > 8 && p.x < W - 8 && p.y > 8 && p.y < H - 8) candidates.push(p);
+      if (p.x > Math.max(8, CALM_X) && p.x < W - 8 && p.y > 8 && p.y < H - 8) candidates.push(p);
     }
   }
 }
@@ -91,7 +99,12 @@ for (let i = candidates.length - 1; i > 0; i--) {
   const j = Math.floor(rand() * (i + 1));
   [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
 }
-const sparkles = candidates.slice(0, 6);
+// Keep 6, never two within 16 units of each other (two lenses can cross a ring at nearly one point).
+const sparkles = [];
+for (const p of candidates) {
+  if (sparkles.length === 6) break;
+  if (sparkles.every((q) => Math.hypot(p.x - q.x, p.y - q.y) >= 16)) sparkles.push(p);
+}
 
 const f = (n) => n.toFixed(2);
 const parts = [];

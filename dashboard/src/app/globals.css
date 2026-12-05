@@ -486,6 +486,14 @@ input::placeholder, textarea::placeholder { color: #6c7098; }
 .panes.three { grid-template-columns: minmax(280px, 320px) minmax(0, 1fr) minmax(280px, 340px); }
 .panes.two { grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); }
 .panes.two.wideLeft { grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); }
+/* Pipeline on the left, widest; Runs above Activity on the right. minmax(0, …) so no column forces a sideways scroll. */
+.panes.projectCols { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+/* The project page grows with its content and the page is the one scroll: no pane scrolls inside. Runs reads in full at a
+   glance; Activity fills the rest of the column so both columns end together. */
+.paneStack { display: flex; flex-direction: column; gap: var(--sp); min-width: 0; }
+.paneStack > .runsPane { flex: none; }
+.paneStack > .activityPane { flex: 1 0 auto; }
+.panes.projectCols .pane { max-height: none; overflow: visible; }
 .projectBar {
   display: grid; grid-template-columns: auto minmax(240px, 340px) minmax(0, 1fr); gap: 0; align-items: start; flex: none;
   padding: 14px 0; border-radius: var(--r-lg); background: var(--bg-raised); border: 1px solid var(--line); box-shadow: var(--shadow-card);
@@ -498,7 +506,7 @@ input::placeholder, textarea::placeholder { color: #6c7098; }
 .barStat b { font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .barStat .t-tiny { display: inline-flex; align-items: center; gap: 6px; }
 .barStat.waiting b { color: #a35a00; }
-.chipRow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; max-height: 140px; overflow: auto; }
+.chipRow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
 .chipRow .linkChip { display: inline-grid; grid-template-columns: auto minmax(0, 220px) auto; padding: 3px; gap: 8px; }
 .inlineAdd { flex: 1 1 260px; gap: 6px; align-items: center; }
 .inlineAdd input { min-width: 0; }
@@ -567,7 +575,7 @@ input::placeholder, textarea::placeholder { color: #6c7098; }
 .activityText { display: flex; flex-direction: column; min-width: 0; }
 
 /* session cards */
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 10px; }
 .card { display: flex; flex-direction: column; gap: 8px; padding: calc(var(--sp) * 0.85); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--bg-app); }
 .card.waiting { background: #fff6e8; }
 .cardHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
@@ -633,6 +641,10 @@ input::placeholder, textarea::placeholder { color: #6c7098; }
   .panes { flex: 1 1 0; min-height: 0; }
   .agentScroll { flex: 1 1 0; min-height: 0; overflow-y: auto; }
   .viewBody.single { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+  /* The project page is the exception: it scrolls as one page so Runs and Activity never scroll inside their cards. */
+  .main:has(.projectView) { overflow-y: auto; }
+  .view.projectView { flex: 1 0 auto; }
+  .projectView .panes { flex: 1 0 auto; }
 }
 /* Shorter desktop windows: Today, the team and the queue side by side so none is squeezed to nothing. */
 @media (min-width: 1101px) and (min-height: 620px) and (max-height: 820px) {
@@ -663,7 +675,7 @@ input::placeholder, textarea::placeholder { color: #6c7098; }
   .metric { grid-column: span 6; }
   .upnext, .team, .today { max-height: 480px; }
   .teamGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .panes.three, .panes.two, .panes.two.wideLeft { grid-template-columns: minmax(0, 1fr); }
+  .panes.three, .panes.two, .panes.two.wideLeft, .panes.projectCols { grid-template-columns: minmax(0, 1fr); }
   .panes { flex: none; min-height: 0; }
   .pane { max-height: 640px; }
 }
@@ -711,27 +723,53 @@ ul.helpSteps { list-style: disc; }
 .moveSession { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; }
 .moveSession select { flex: 1; min-width: 0; text-align: left; cursor: pointer; }
 
-/* ---------- action log (every tool call in a run, with its live status) ---------- */
-.modelTag { white-space: nowrap; }
-.actionToggle { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
-.actionLog { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-.actionFilter { display: flex; flex-wrap: wrap; gap: 6px; }
-.actionFilter .btn.on { background: var(--brand-weaker); border-color: transparent; color: var(--text-strong); }
-.actionTally { margin: 0; }
-.actionList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 360px; overflow: auto; }
-.actionRow { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 4px 6px; border-radius: var(--r-sm); }
-.actionRow.waiting { background: #fff1dc; }
-.actionRow.failed { background: #fdecea; }
+/* ---------- live status icons and the live line (what an agent is doing now) ---------- */
 .actionIcon { display: inline-grid; place-items: center; height: 20px; color: var(--text-weaker); }
 .actionIcon.running { color: var(--brand-mid); }
 .actionIcon.running svg { animation: actionSpin 1s linear infinite; }
 .actionIcon.waiting { color: var(--amber); }
 .actionIcon.done { color: var(--mint); }
 .actionIcon.failed { color: var(--rose); }
-.actionBody { display: flex; flex-direction: column; min-width: 0; }
-.actionDetail { overflow-wrap: anywhere; }
-.actionError { color: var(--rose); overflow-wrap: anywhere; }
-.actionWhen { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
+.actionError { color: var(--rose); }
+/* One line, replaced by each tool call: icon, the call and what it works on, time on the right. */
+.liveLine { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 4px 6px; margin: 2px -6px 0; border-radius: var(--r-sm); background: var(--bg-raised); }
+.liveLine.waiting { background: #fff1dc; }
+.liveLine.failed { background: #fdecea; }
+.liveLine > .num { line-height: 20px; white-space: nowrap; }
+.liveText { display: flex; flex-direction: column; min-width: 0; }
+.liveText > .t-tiny { line-height: 20px; }
 @keyframes actionSpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .actionIcon.running svg { animation: none; } }
-.cardTitle h3 .modelTag { margin-left: 6px; font-weight: 400; vertical-align: 1px; }
+
+/* Run cards never push their pane sideways: long tool names and labels wrap inside the card. */
+.card { min-width: 0; overflow-wrap: break-word; }
+.cardTitle { flex: 1 1 auto; }
+.cardHead > .pill { flex: none; }
+.card .tag { overflow-wrap: break-word; }
+.runRow { flex-wrap: wrap; row-gap: 2px; min-width: 0; }
+.runRow > .t-tiny.c-weaker { min-width: 0; }
+
+/* ---------- run card: header, stats, agents ---------- */
+.num { font-variant-numeric: tabular-nums; }
+.runCard { gap: 10px; }
+/* Always one row: model, time, started. */
+.runStats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; margin: 0; }
+.runStats dt { margin: 0; }
+.runStats dd { margin: 2px 0 0; }
+.runStats { padding: 8px 10px; border-radius: var(--r-sm); background: var(--bg-raised); }
+.runAgents { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.runAgent { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; align-items: start; }
+.runAgentBody { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.runAgentBody p { margin: 0; }
+.runAgentHead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.runAgentName { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 20px; }
+.runAgentTime { line-height: 20px; }
+.waitingCallout { display: flex; flex-direction: column; gap: 2px; }
+.waitingCallout p { margin: 0; }
+.waitingCallout .c-strong { color: inherit; font-weight: 600; }
+.moreButton { align-self: flex-start; }
+.activityWrap { display: flex; flex-direction: column; gap: 8px; }
+/* Card sections (Agents): a rule above, a small heading, then the content. */
+.runSection { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); min-width: 0; }
+.runSectionHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
+.runSectionHead h4 { margin: 0; }

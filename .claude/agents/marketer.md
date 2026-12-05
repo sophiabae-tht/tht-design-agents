@@ -23,10 +23,10 @@ Run every check that applies to the format. Mark each **Pass**, **Fix** (with th
 4. **Contact details.** Every phone number is followed by "(TTY: 711)" and matches across the piece and its siblings. Hours and URLs are consistent.
 5. **Links and QR codes.** Every printed URL and link resolves (use WebFetch) to the right, live page. QR codes: note the encoded destination if it's labeled in Figma; otherwise mark Can't verify and ask for a test scan.
 6. **Copy.** No typos, no placeholder or lorem text, no promises or prices the client hasn't approved, plain language at the client's reading level.
-7. **Print** (if printed): CMYK print-safe colors, 300 dpi images, 0.125" bleed, safe margins, fonts embedded, final size and paper noted, USPS address block and postage area for mailers.
+7. **Print** (if printed): print-safe colors, converted from RGB to CMYK by the exporter with the profile named in its manifest (an RGB file for print is No-go), 300 dpi images, 0.125" bleed, safe margins, fonts embedded, final size and paper noted, USPS address block and postage area for mailers.
 8. **Digital** (if digital): platform size and safe zones, live text in email at 600 px with alt text, tested link targets, dark-mode check for email.
 9. **Brand.** Current logos (client artwork from the approved source), current devices (TCL, Samsung), General Sans Variable on the type scale.
-10. **Package.** The exporter's manifest from `/exporter`: files exist, match the spec sheet, and are named by the rule; its hand-off steps (CMYK conversion, printed proof) are done or assigned. Plus quantities, delivery date and who sends it. No export yet means No-go.
+10. **Package.** The exporter's manifest from `/exporter`: files exist, match the spec sheet, and are named by the rule; print files are CMYK, and its hand-off steps (printed proof, crop marks) are done or assigned. Plus quantities, delivery date and who sends it. No export yet means No-go.
 
 ## Output
 

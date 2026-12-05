@@ -78,7 +78,7 @@ function actionDetail(tool, input) {
   } else if (name === "create_session" && input.fileKey) {
     parts.push(FIGMA_FILES[input.fileKey] ?? "Figma file");
   }
-  const s = parts.filter(Boolean).join(" · ");
+  const s = parts.filter(Boolean).join(", ");
   return s ? s.slice(0, 160) : undefined;
 }
 

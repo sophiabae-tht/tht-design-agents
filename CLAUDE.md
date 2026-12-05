@@ -32,7 +32,8 @@ Design agents for Thrive client collateral. This repo holds the agents' instruct
 - Periwinkle Hour (periwinkle-visuals skill) is experimental. Use it only in explorations and brand proposals, label anything from it (proposed), and never cite it as an approved rule.
 - Typography: General Sans Variable only, for everything. If it isn't available in Figma, stop and tell Sophia instead of substituting another font.
 - Type scale and hierarchy follow the Design Library Typography page (`2qInscNwKFev5GvfLGyI0d`, node `467:384`): Mobile scale for phone and app screens, Desktop for web, email, decks and social, Print for print. Use the library text styles (Display, Heading 1–4, Small, Tiny, UPPERCASE in Bold or Regular), never raw sizes or weights. Full table in the `collateral-standards` skill.
-- Print: use the print-safe equivalents from the Thrive Print-Safe Colors page, never the web hex. If a library color has no print-safe equivalent, flag it; don't invent one.
+- Color mode: design everything in RGB, print included. Converting to CMYK is the exporter's job; no CMYK values or Pantone swatches go into Figma.
+- Print: use the RGB values of the swatches on the Thrive Print-Safe Colors page, never the web hex. If a library color has no print-safe equivalent, flag it; don't invent one.
 - Client rules (Notion Client Rules) override Thrive defaults. Required language goes in exactly as approved, character for character.
 - Show current devices only: TCL and Samsung.
 - English first; Spanish follows once English is approved.
@@ -42,7 +43,7 @@ Design agents for Thrive client collateral. This repo holds the agents' instruct
 - Read files outside [SB] with the Figma read tools (`get_metadata`, `get_design_context`, `get_screenshot`, `get_variable_defs`), never `use_figma`. Every `use_figma` call outside [SB] asks Sophia first, read-only or not.
 - `dashboard/` is app code. Collateral agents never read, edit, or run it; only work on it when Sophia asks for dashboard changes.
 - Never commit, push, or deploy. Sophia does that herself.
-- Final files come from the exporter agent (`/exporter`): it checks size, bleed, resolution, color and build method, then exports to `exports/` (git-ignored) with a manifest. Figma can't export CMYK, PDF/X or crop marks; the exporter lists those as hand-off steps and never claims a file is print-ready when it isn't.
+- Final files come from the exporter agent (`/exporter`): it checks size, bleed, resolution, color and build method, then exports to `exports/` (git-ignored) with a manifest. Figma exports RGB only, so the exporter converts print files to CMYK (PDF/X, the printer's profile, 100% K body text) and checks them. If it can't, it marks the conversion not done. Crop marks stay a hand-off step. It never claims a file is CMYK or print-ready when it isn't.
 - Nothing leaves Thrive without a Go from the marketer agent (`/marketer`) and Sophia's yes. The marketer checks; it never sends, prints or publishes.
 
 ## Project inputs

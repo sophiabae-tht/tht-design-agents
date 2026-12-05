@@ -179,7 +179,6 @@ function PipelinePane({
   const openRunStep = openRun ? PIPELINE.find((p) => p.command === currentStep(openRun))?.label : undefined;
   const runBusy = !!openRun || queue.some((q) => PIPELINE_RUNS.has(q.command) && (q.status === "queued" || q.status === "launched"));
   const queuedHere = queue.filter((q) => q.status === "queued");
-  const other = sessions.filter((s) => !(s.command && PIPELINE_RUNS.has(s.command)) && !PIPELINE.some((p) => p.command === s.command)).sort((a, b) => b.updatedAt - a.updatedAt);
 
   return (
     <section className="pane pipelinePane" aria-labelledby="pipelineTitle">
@@ -235,7 +234,7 @@ function PipelinePane({
         </p>
       ) : null}
 
-      <div className="scroll paneScroll">
+      <div className="paneScroll">
         <ol className="steps">
           {steps.map(({ p, st, latest, q }, i) => {
             const agent = AGENT_TEAM.find((a) => a.type === p.agent);
@@ -289,35 +288,71 @@ function PipelinePane({
             <QueueList items={queuedHere} now={now} />
           </div>
         ) : null}
-
-        <div className="paneSection">
-          <span className="t-tiny c-weaker">Runs</span>
-          {sessions.length ? (
-            <div className="cards">
-              {[...sessions].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 6).map((s) => <SessionCard key={s.id} s={s} now={now} />)}
-            </div>
-          ) : (
-            <Empty>No runs yet.</Empty>
-          )}
-          {other.length ? <p className="t-tiny c-weaker">{other.length} other run{other.length > 1 ? "s" : ""} (/auditor, /reader…)</p> : null}
-        </div>
       </div>
     </section>
   );
 }
 
+/** Finished runs shown before "Show earlier runs". Open runs always show. */
+/** Activity entries the project page shows before "Show earlier": enough to read at a glance without a long page. */
+const PROJECT_ACTIVITY_VISIBLE = 12;
+const RECENT_FINISHED = 2;
+
+/** The project's runs as their own column, between Pipeline and Activity: newest first. */
+function RunsPane({ detail, now }: { detail?: Detail; now: number }) {
+  const sessions = [...(detail?.sessions ?? [])].sort((a, b) => b.updatedAt - a.updatedAt);
+  const isOpen = (s: Session) => (s.status === "starting" || s.status === "running" || s.status === "waiting") && !s.stale;
+  const live = sessions.filter(isOpen).length;
+  // Open runs plus the latest finished ones; the rest wait behind a button so the column stays short.
+  const [showAll, setShowAll] = useState(false);
+  const finishedShown = sessions.filter((s) => !isOpen(s)).slice(0, RECENT_FINISHED).map((s) => s.id);
+  const visible = showAll ? sessions : sessions.filter((s) => isOpen(s) || finishedShown.includes(s.id));
+  const earlier = sessions.length - visible.length;
+  return (
+    <section className="pane runsPane" aria-labelledby="runsTitle">
+      <header className="paneHead">
+        <div>
+          <h2 id="runsTitle" className="t-h4">Runs</h2>
+          <p className="t-tiny c-weaker">
+            {live ? `${live} open, ` : ""}
+            {sessions.length} in total
+          </p>
+        </div>
+      </header>
+      <div className="paneScroll">
+        {sessions.length ? (
+          <div className="cards">
+            {visible.map((s) => <SessionCard key={s.id} s={s} now={now} />)}
+          </div>
+        ) : (
+          <Empty>No runs yet.</Empty>
+        )}
+        {earlier > 0 || showAll ? (
+          <button className="btn xs moreButton" onClick={() => setShowAll((v) => !v)}>
+            {showAll ? "Show fewer runs" : `Show ${earlier} earlier run${earlier === 1 ? "" : "s"}`}
+          </button>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Agents starting and finishing, oldest at the top with the newest at the bottom. It grows with the page instead of scrolling inside
+ * its card; the latest entries show and "Show earlier" adds more above.
+ */
 function ActivityPane({ detail, actions }: { detail?: Detail; actions?: React.ReactNode }) {
   return (
     <section className="pane activityPane" aria-labelledby="activityTitle">
       <header className="paneHead">
         <div>
           <h2 id="activityTitle" className="t-h4">Activity</h2>
-          <p className="t-tiny c-weaker"><span className="dot running" aria-hidden="true" /> Live</p>
+          <p className="t-tiny c-weaker"><span className="dot running" aria-hidden="true" /> Agents starting and finishing</p>
         </div>
         {actions}
       </header>
-      <div className="scroll paneScroll">
-        <ActivityList events={detail?.events ?? []} />
+      <div className="paneScroll">
+        <ActivityList key={detail?.id} events={detail?.events ?? []} visible={PROJECT_ACTIVITY_VISIBLE} />
       </div>
     </section>
   );
@@ -369,7 +404,7 @@ export function ProjectView({
   }
   const opening = (detail?.queue ?? []).some((q) => q.command === OPEN_COMMAND && (q.status === "queued" || (q.status === "launched" && !q.sessionId)));
   return (
-    <div className="view">
+    <div className="view projectView">
       <PageHeader
         crumbs={["Design agents", "Projects"]}
         title={project.name}
@@ -408,22 +443,26 @@ export function ProjectView({
         onAddLinks={onAddLinks}
         onRemoveLink={onRemoveLink}
       />
-      <div className="panes two wideLeft">
+      <div className="panes projectCols">
         <PipelinePane project={project} detail={detail} now={now} adaptArgs={adaptArgs} setAdaptArgs={setAdaptArgs} onQueue={onQueue} onSetSteps={(steps) => onSetSteps(project.id, steps)} onSetRunMode={(mode) => onSetRunMode(project.id, mode)} />
-        <ActivityPane
-          detail={detail}
-          actions={
-            <button
-              className="btn sm"
-              disabled={opening}
-              onClick={() => onOpenSession(project.id)}
-              title={`Opens a new Claude Code session for ${project.name} in ${openIn}. It files under this project, and opens even when the queue is paused.`}
-            >
-              <TerminalWindow size={14} weight="bold" />
-              {opening ? "Opening…" : `Open in ${openIn}`}
-            </button>
-          }
-        />
+        {/* Runs on top, live activity under it: one column beside the pipeline. */}
+        <div className="paneStack">
+          <RunsPane detail={detail} now={now} />
+          <ActivityPane
+            detail={detail}
+            actions={
+              <button
+                className="btn sm"
+                disabled={opening}
+                onClick={() => onOpenSession(project.id)}
+                title={`Opens a new Claude Code session for ${project.name} in ${openIn}. It files under this project, and opens even when the queue is paused.`}
+              >
+                <TerminalWindow size={14} weight="bold" />
+                {opening ? "Opening…" : `Open in ${openIn}`}
+              </button>
+            }
+          />
+        </div>
       </div>
     </div>
   );

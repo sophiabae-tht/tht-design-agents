@@ -16,24 +16,21 @@ export interface AgentRun {
   summary?: string;
   /** Model the agent runs on: an alias from its definition ("opus") until it finishes, then the exact model ID. */
   model?: string;
-  /** Tool calls this agent made. */
-  actions?: number;
+  /** Its latest tool call. Each new call replaces it. */
+  act?: LiveAction;
 }
 
 /** What one tool call is doing now. */
 export type ActionStatus = "running" | "waiting" | "done" | "failed";
 
-/** One tool call in a session, with its live status. */
-export interface AgentAction {
-  id: string;
+/** The latest tool call of the main session or one agent. Only this one is kept; each new call replaces it. */
+export interface LiveAction {
+  id?: string;
   ts: number;
   /** Readable tool name, e.g. "Figma: get screenshot". */
   tool: string;
-  /** Short safe label for what the call works on, e.g. "[SB] Assets · node 12:34 · build v2 cover". */
+  /** Short safe label for what the call works on, e.g. "[SB] Assets, node 12:34". */
   detail?: string;
-  /** The agent run that made the call; missing = the main session. */
-  agentId?: string;
-  agent?: string;
   status: ActionStatus;
   endedAt?: number;
   error?: string;
@@ -59,8 +56,8 @@ export interface Session {
   stale?: boolean;
   /** Model the main session runs on, e.g. "claude-opus-5-5". */
   model?: string;
-  /** Tool calls made in this session, by the main session and its agents. */
-  actionCount?: number;
+  /** The main session's own latest tool call (agents keep theirs on their run). */
+  act?: LiveAction;
 }
 
 export interface QueueItem {

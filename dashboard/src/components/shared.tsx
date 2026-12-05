@@ -5,7 +5,7 @@
  * contexts, and small UI building blocks (Panel, Pill, Dot, Empty, SummaryCard).
  * Text uses the Design Library type scale through the t-* classes in globals.css.
  */
-import { createContext, useContext } from "react";
+import { createContext, useContext, useState } from "react";
 import {
   CheckCircle,
   CircleNotch,
@@ -322,6 +322,17 @@ export function clock(ts: number) {
   return new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
+/** "10:42:05 AM": for single actions, where minutes alone don't tell them apart. */
+export function clockSec(ts: number) {
+  return new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
+}
+
+/** "10:42 – 10:54" (or with seconds). */
+export function span(from: number, to: number, seconds = false) {
+  const f = seconds ? clockSec : clock;
+  return `${f(from)} – ${f(to)}`;
+}
+
 export function statusOf(s: Session) {
   return s.stale ? "stale" : s.status;
 }
@@ -487,7 +498,11 @@ function eventIcon(e: ActivityEvent): { tone: AgentInfo["tone"]; icon: Icon } {
   return { tone: "slate", icon: Circle };
 }
 
-export function ActivityList({ events }: { events: ActivityEvent[] }) {
+/** Activity rows shown before "Show earlier". */
+const ACTIVITY_VISIBLE = 30;
+
+export function ActivityList({ events, visible = ACTIVITY_VISIBLE }: { events: ActivityEvent[]; visible?: number }) {
+  const [limit, setLimit] = useState(visible);
   if (!events.length) return <Empty>No activity yet.</Empty>;
   // Collapse back-to-back repeats ("New instruction" ×6) into one row.
   const rows: { e: ActivityEvent; count: number; oldest: number }[] = [];
@@ -498,26 +513,36 @@ export function ActivityList({ events }: { events: ActivityEvent[] }) {
       last.oldest = e.ts;
     } else rows.push({ e, count: 1, oldest: e.ts });
   }
+  // Oldest first, so the newest sits at the bottom. Only the latest few until asked.
+  const shown = rows.slice(0, limit).reverse();
+  const earlier = rows.length - shown.length;
   return (
-    <ul className="activity">
-      {rows.map(({ e, count, oldest }, i) => {
-        const icon = eventIcon(e);
-        return (
-          <li key={`${e.ts}-${i}`} className={i === 0 ? "latest" : ""}>
-            <Avatar tone={icon.tone} icon={icon.icon} size="sm" />
-            <span className="activityText">
-              <span className="t-tiny c-strong">
-                {e.text}
-                {count > 1 ? <span className="c-weaker"> ×{count}</span> : null}
+    <div className="activityWrap">
+      {earlier > 0 ? (
+        <button className="btn xs moreButton" onClick={() => setLimit((n) => n + ACTIVITY_VISIBLE)}>
+          Show {Math.min(ACTIVITY_VISIBLE, earlier)} earlier
+        </button>
+      ) : null}
+      <ul className="activity">
+        {shown.map(({ e, count, oldest }, i) => {
+          const icon = eventIcon(e);
+          return (
+            <li key={`${e.ts}-${i}`} className={i === shown.length - 1 ? "latest" : ""}>
+              <Avatar tone={icon.tone} icon={icon.icon} size="sm" />
+              <span className="activityText">
+                <span className="t-tiny c-strong">
+                  {e.text}
+                  {count > 1 ? <span className="c-weaker"> ×{count}</span> : null}
+                </span>
+                <time className="t-tiny c-weaker" dateTime={new Date(e.ts).toISOString()}>
+                  {count > 1 ? `${clock(oldest)} – ${clock(e.ts)}` : clock(e.ts)}
+                </time>
               </span>
-              <time className="t-tiny c-weaker" dateTime={new Date(e.ts).toISOString()}>
-                {count > 1 ? `${clock(oldest)} – ${clock(e.ts)}` : clock(e.ts)}
-              </time>
-            </span>
-          </li>
-        );
-      })}
-    </ul>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

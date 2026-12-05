@@ -10,7 +10,7 @@ description: Industry standards and the definition of done for Thrive client col
 | Accessibility | WCAG 2.2 AA. Text contrast 4.5:1, or 3:1 for large text (18pt+, or 14pt+ bold). Never color alone. Alt text on digital images. Live text in email. |
 | Plain language | Short sentences, everyday words. Check reading level against the client's requirement (often about 6th grade for Medicaid members). |
 | Health plan member materials | Medicaid managed care (42 CFR 438.10): 12pt minimum font, plus language and large-print taglines. Medicare follows CMS communications and marketing guidelines. Client rules and state contracts are the final authority. State approval takes about 30 days. |
-| Print | CMYK using the Thrive Print-Safe Colors page. 300 dpi images. 0.125" bleed. 0.125"–0.25" safe margin. Print-ready PDF with fonts embedded. Periwinkle and mint proofed in CMYK. |
+| Print | Designed in RGB with the Thrive Print-Safe Colors swatches; the exporter converts to CMYK (PDF/X, printer's profile, 100% K body text). 300 dpi images. 0.125" bleed. 0.125"–0.25" safe margin. Print-ready PDF with fonts embedded. Periwinkle and mint proofed in CMYK. |
 | Mail | USPS address block and postage placement for mailers and postcards. |
 | Digital | Platform-native sizes and safe zones for social. Email at 600 px, single column, live text, checked in dark mode. Email starts from the DES-80 standard template. |
 | Brand | Design Library components and tokens, approved templates, the naming rule. Periwinkle Hour only as a labeled proposal. |

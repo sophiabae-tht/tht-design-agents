@@ -53,6 +53,15 @@ Nearly every piece lives in **one blue family plus neutrals**, mostly light: pal
 
 Two kinds of reference are on the board. Take the **finish** from 1–10 and 16–36, and only the **structure** from the template trifolds 11–15 (how panels contrast, how content crosses folds, how photos are cropped). Their stock photos, Montserrat type and box-heavy panels are what we're moving away from.
 
+## Print: where the hero comes from
+
+The print-safe ramp is pale except for its darkest step. The 2026-12-04 test run on the Thrive Louisiana flyer showed what happens when a piece uses only the light tints: everything reads grey-lavender and nothing is the hero.
+
+- **The hero in print is print-safe brandDark #3B458F,** used as a solid area: a dome, a panel, a center circle, a band. White text on it is 8.7:1, so it can carry the CTA, the phone number and body copy at 12 pt and up.
+- **#7682BC, #B4BBDF and #D6DDF0 are support tints:** back arcs, rings, washes, steps that aren't active. Dark text on #B4BBDF is fine; white text on #7682BC isn't (about 3.7:1 even for large type).
+- **Every recipe has a dark version** (see "Dark versions" under each recipe that has one). For a member piece, one dark zone per piece is allowed. Pick light or dark per direction on purpose, and say which.
+- Write print swatches as `print/<name> <hex>` (the Print-Safe page's "brandStrong" is #7682BC, not the library's #4754EB).
+
 ## Recipes
 
 Each recipe has the references it comes from, how to build it in Figma, who it suits, and how it prints. Concepts name recipes by ID (R1–R18) next to the principle IDs from earlier notes (P1–P8, G-P1–G-P6, Q-P1–Q-P4).
@@ -62,11 +71,14 @@ Each recipe has the references it comes from, how to build it in Figma, who it s
 **R1 · Arc stage.** One giant circle cropped by the frame edge works as a stage, and the content sits on it or above it. (1, 2, 21, 26, 31)
 - Build: an ellipse 120–160% of the frame width, centered, its top edge at 40–55% of the frame height. Linear gradient from top to bottom, `illo/brandMid` → `illo/brandWeaker` (light falls from above), or a radial glow from the center. For 2's stacked spheres, put a second, smaller arc behind in a lighter step. Nothing else on the page uses a stroke.
 - Text on the dome: white text on `illo/brandMid` (#6773EE) is about 4.0:1, so only large text (Print Heading 2 and up) may sit on it. Body copy goes above the dome on the light ground, or on a `background/inverse` area.
+- Dark version: the front dome is solid `print/brandDark #3B458F` (or `background/inverse` on screen), the back arc #7682BC peeking 40+ above it, and the CTA, phone number and QR (on its plain white square) sit on the dome in white. This gives the piece its hero; the light version needs a saturated element elsewhere.
+- The arc sets the page: the copy above it should use the space the arc leaves (for example the headline set larger and lower, closer to the horizon), not sit in the same block every direction uses.
 - Suits: members (calm, one shape) and B2B. Print: good. Build the gradient from the print-safe ramp (#3B458F → #7682BC → #B4BBDF → #D6DDF0) and add grain (P8).
 
 **R2 · Rings and lens.** Thin concentric or overlapping circle outlines frame one glowing orb, the focal point. (10, 20, 28, 29, 22)
 - Build: 4–7 ellipses, no fill, stroke 1 px white or `illo/brandMid` at 25–50% opacity, radii stepping evenly (for example 96, 160, 240, 320, 400). A center orb: an ellipse with a radial gradient, white at 90% to transparent, plus `LAYER_BLUR` 24–40 on a copy behind for the glow. Optional sparkle dots, 4–8 px white, only where lines cross (20). For 28's crosshair: two 1 px lines through the center.
-- Suits: social, campaign heroes and covers (strong); member flyers as the one graphic if the text sits clear of it. Print: strokes at least 0.5 pt (2 px on a 300 dpi frame). A good candidate for a seeded `ringField` generative script.
+- Dark version (28, right): rings in white at 20–40% on a `print/brandDark #3B458F` field, with a white orb. In a member piece, keep the dark field to one zone and the copy on paper.
+- Suits: social, campaign heroes and covers (strong); member flyers as the one graphic if the text sits clear of it. Print: strokes at least 0.5 pt (2 px on a 300 dpi frame). Use `generative/ringField.mjs` (seeded rings with sparkle dots, written in the 2026-12-04 test run).
 
 **R3 · One hero, everything else steps back.** Emphasis by omission: one item in saturated brand blue, every peer in grey or pale tint. (8, 6, 5, 23)
 - Build: decide the one thing first (the benefit that matters, the active step, the CTA). It gets `fill/brandStrong`. Its peers get `illo/brandWeaker` or a neutral fill, and `text/weak`.
@@ -127,6 +139,8 @@ Each recipe has the references it comes from, how to build it in Figma, who it s
 
 **R15 · Hub and orbit.** The member or the CTA in the center, with things in orbit or joined by thin spokes. (3, 18, 29, 20) Same as G-P2.
 - Build: the center is the CTA, a phone (TCL or Samsung frame) or the member circle. 5–8 satellites (library icons in `iconContainer`) on an invisible circle, evenly spaced, optionally with 1 px spokes at 30%. 3 puts the icons around the CTA, so the button becomes the center of gravity.
+- If the hub crops at the frame edge, crop it decisively (at least a third of the ring off the page) and keep every satellite either fully in or fully out. A half-cut icon at the edge reads as a mistake.
+- When the center is the CTA, the QR sits right beside the center (or in it, on its plain white square), next to the "scan" line, not in another column.
 - Suits: members ("everything in one place") and B2B. Print: spokes at least 0.5 pt.
 
 **R16 · Fanned stack.** One card with two tilted copies fanned behind it means "many" in one object. (34, 30)
@@ -175,12 +189,13 @@ Pick **one signature recipe** (the thing people will remember) and at most two s
 
 Before hand-off, put each new frame next to the 2–3 references its concept cites, all at about 400 px wide, and ask:
 
-1. **One hero in one second.** Can you name the focal point at a glance?
+1. **One hero in one second.** Can you name the focal point at a glance? In print, is it a solid #3B458F area, not a pale tint?
 2. **One blue family.** Blues plus neutrals, and one saturated moment. Nothing borrowed from another palette.
 3. **Light, not lines.** Depth comes from glows, gradients, opacity and frost, not borders, boxes and drop shadows.
 4. **Air.** At least a third of the frame is calm space, and text sits on the calm side (P5).
 5. **Finish.** Gradients are smooth, glows soft, rings evenly spaced, radii and padding the same everywhere.
 6. **Belongs on the board.** It sits more comfortably next to 4, 18, 20 or 28 than next to 11 or 15. If it reads like a template (boxes, a stock photo, five things competing), rework it.
+7. **The signature shapes the page.** Cover the signature graphic with your hand: if what's left is the same as another direction's page, the recipe is decoration. Rework it so the headline, grid and zones answer to it.
 
 ## Audience fit
 

@@ -11,8 +11,7 @@ import {
   QUEUEABLE,
   STALE_MS,
   type ActivityEvent,
-  type AgentAction,
-  type ActionStatus,
+  type LiveAction,
   type AgentRun,
   type IncomingEvent,
   type QueueItem,
@@ -38,9 +37,8 @@ import {
 const K = {
   session: (id: string) => `s:${id}`,
   agents: (id: string) => `s:${id}:a`,
-  /** List: the session's tool calls in order, as JSON (oldest first). */
+  /** Older builds kept every tool call in these two keys. Nothing writes them now; deleting a project still removes them. */
   actions: (id: string) => `s:${id}:x`,
-  /** Hash: tool call ID → its outcome ({ status, endedAt, error }). No entry yet = still running. */
   actionState: (id: string) => `s:${id}:xs`,
   sessions: "sessions",
   tickets: "tickets",
@@ -65,12 +63,33 @@ const K = {
 const str = (v: unknown) => (v === undefined || v === null ? undefined : String(v));
 const num = (v: unknown) => (v === undefined || v === null || v === "" ? 0 : Number(v));
 
-/** "mcp__claude_ai_Figma__get_screenshot" → "Figma: get_screenshot" */
+/** Connectors added in the desktop app report an ID instead of a name. Keyed by the ID's first 8 characters. */
+const MCP_SERVERS: Record<string, string> = {
+  "58fa6569": "Figma",
+  "218735b5": "Notion",
+  f43bea29: "Linear",
+  b84ffa1d: "Slack",
+  cf2a131f: "Microsoft 365",
+  "9becf615": "Vercel",
+  "454b9df9": "Granola",
+  "3f916569": "ElevenLabs",
+  c3f13f34: "Sanity",
+  "2e7ac3f6": "Stewdio",
+};
+const SERVER_ID = /^([0-9a-f]{8})-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+const serverName = (s: string) => {
+  const m = s.match(SERVER_ID);
+  return m ? (MCP_SERVERS[m[1].toLowerCase()] ?? "Connector") : s;
+};
+/** Labels stored before connector names were mapped carry the raw ID: "58fa6569-…: use figma" → "Figma: use figma". */
+export const readableTool = (label?: string) => (label ? label.replace(new RegExp(SERVER_ID.source.slice(1), "gi"), (id) => serverName(id)) : label);
+
+/** "mcp__claude_ai_Figma__get_screenshot" → "Figma: get screenshot" */
 export function toolLabel(tool?: string): string | undefined {
   if (!tool) return undefined;
   if (!tool.startsWith("mcp__")) return tool;
   const parts = tool.split("__");
-  const server = (parts[1] ?? "").replace(/^claude_ai_/, "").replace(/_/g, " ");
+  const server = serverName((parts[1] ?? "").replace(/^claude_ai_/, "")).replace(/_/g, " ");
   // "notion-update-page" → "update page"; "get_screenshot" → "get screenshot"
   const name = parts.slice(2).join(" ").replace(new RegExp(`^${server.split(" ")[0]}[-_]`, "i"), "").replace(/[-_]+/g, " ");
   return `${server}: ${name}`;
@@ -82,8 +101,36 @@ function clip(s: string | undefined, n: number) {
   return t.length > n ? `${t.slice(0, n - 1)}…` : t;
 }
 
-/** Tool calls kept per session. A long /full run makes a few hundred; the oldest beyond this are dropped. */
-export const ACTION_CAP = 1500;
+/** A JSON object stored in a hash field (the client may hand it back parsed or as a string). */
+function asObj<T>(v: unknown): T | undefined {
+  if (!v) return undefined;
+  if (typeof v === "object") return v as T;
+  try {
+    return JSON.parse(String(v)) as T;
+  } catch {
+    return undefined;
+  }
+}
+
+function readableAct(a?: LiveAction): LiveAction | undefined {
+  return a?.tool ? { ...a, tool: readableTool(a.tool) ?? a.tool } : undefined;
+}
+
+/**
+ * The owner's latest action after this event. A new call replaces the last one. An outcome or an approval prompt only
+ * updates the call it belongs to, so a slower earlier call finishing doesn't overwrite a newer one.
+ */
+function nextAction(prev: LiveAction | undefined, e: IncomingEvent, label: string, now: number): LiveAction | undefined {
+  const id = clip(e.toolUseId, 100);
+  if (e.event === "PreToolUse") return { id, tool: label, detail: clip(e.detail, 160), ts: now, status: "running" };
+  if (!prev) return undefined;
+  const open = prev.status === "running" || prev.status === "waiting";
+  const same = id && prev.id ? id === prev.id : open && prev.tool === label;
+  if (!same) return undefined;
+  if (e.event === "PermissionRequest") return { ...prev, status: "waiting" };
+  if (e.event === "PostToolUse") return { ...prev, status: "done", endedAt: now };
+  return { ...prev, status: "failed", endedAt: now, error: clip(e.error, 140) };
+}
 
 // ---------- projects ----------
 
@@ -214,39 +261,25 @@ export async function ingest(e: IncomingEvent): Promise<void> {
 
   // The desktop app runs unnamed helper agents (session titles etc.). Only track named agents.
   const namedAgent = !!e.agentType && e.agentType !== "agent";
-  // Work picking up again after a "Waiting on you" gets its own row, so the feed shows the wait ended.
-  const resumed = str(cur.status) === "waiting" && now >= statusTs;
   const who = namedAgent ? ` (${e.agentType})` : "";
 
   switch (e.event) {
     case "SessionStart":
       if (e.model) upd.model = clip(e.model, 60)!;
       setStatus("starting");
-      activity = "Session started";
       break;
     case "UserPromptSubmit":
       setStatus("running");
       upd.waitingReason = "";
-      if (e.command) {
-        upd.command = canonicalCommand(e.command);
-        activity = `/${upd.command}`;
-      } else activity = "New instruction";
+      if (e.command) upd.command = canonicalCommand(e.command);
       break;
     case "PreToolUse":
-      if (resumed) activity = `Back to work${who}`;
       setStatus("running");
       upd.waitingReason = "";
       if (label) upd.tool = label;
       break;
     case "PostToolUse":
     case "PostToolUseFailure":
-      if (resumed) {
-        const reason = str(cur.waitingReason) ?? "";
-        const asked = reason.replace(/^Approve\s+/, "").replace(/\s*(\(| · ).*$/, "");
-        activity = reason.startsWith("Approve")
-          ? `Approved: ${asked}${who}${e.event === "PostToolUseFailure" ? " (the call returned an error; it carries on)" : ", back to work"}`
-          : `Back to work${who}`;
-      }
       setStatus("running");
       upd.waitingReason = "";
       break;
@@ -254,7 +287,6 @@ export async function ingest(e: IncomingEvent): Promise<void> {
       setStatus("waiting");
       // A background agent's prompt doesn't show in the main chat, so name the agent.
       upd.waitingReason = `Approve ${label ?? "a tool"}${who}${e.detail ? ` · ${clip(e.detail, 120)}` : ""}`;
-      activity = `Waiting on you: approve ${label ?? "a tool"}${who}${e.detail ? ` · ${clip(e.detail, 120)}` : ""}`;
       break;
     case "Notification": {
       const t = e.notificationType ?? "";
@@ -268,7 +300,6 @@ export async function ingest(e: IncomingEvent): Promise<void> {
         if (str(cur.status) === "waiting" && str(cur.waitingReason)?.startsWith("Approve")) break;
         setStatus("waiting");
         upd.waitingReason = clip(e.message, 140) ?? "Needs your input";
-        activity = `Waiting on you: ${upd.waitingReason}`;
       }
       break;
     }
@@ -277,7 +308,7 @@ export async function ingest(e: IncomingEvent): Promise<void> {
         // An agent starting means work is under way again, even after a turn ended (background agents).
         setStatus("running");
         upd.waitingReason = "";
-        agentUpdate = { id: e.agentId, type: e.agentType ?? "agent", status: "running", startedAt: now, model: clip(e.model, 60), actions: 0 };
+        agentUpdate = { id: e.agentId, type: e.agentType ?? "agent", status: "running", startedAt: now, model: clip(e.model, 60) };
         upd.agent = e.agentType ?? "agent";
         activity = `${e.agentType ?? "Agent"} started`;
       }
@@ -293,7 +324,6 @@ export async function ingest(e: IncomingEvent): Promise<void> {
           endedAt: now,
           summary: clip(e.summary, 400),
           model: clip(e.model, 60) ?? prev?.model,
-          actions: prev?.actions,
         };
         upd.agent = "";
         activity = `${agentUpdate.type} finished`;
@@ -307,30 +337,24 @@ export async function ingest(e: IncomingEvent): Promise<void> {
         setStatus("running");
         upd.waitingReason = "";
         upd.agent = busy[0].type;
-        activity = `Working in the background: ${[...new Set(busy.map((a) => a.type))].join(", ")}`;
       } else if (e.asks) {
         // The turn ended by asking Sophia something (any command, pipeline or not).
         setStatus("waiting");
         upd.waitingReason = clip(e.asks, 160)!;
-        activity = `Waiting on you: ${clip(e.asks, 160)}`;
       } else if (pipelineRun) {
         setStatus("waiting");
         upd.waitingReason = "Pipeline paused for your go-ahead";
-        activity = "Waiting on you: pipeline paused";
       } else {
         setStatus("idle");
-        activity = "Finished its turn";
       }
       break;
     case "StopFailure":
       setStatus("failed");
-      activity = `Stopped with an error${e.message ? `: ${clip(e.message, 120)}` : ""}`;
       break;
     case "SessionEnd":
       setStatus("ended");
       upd.tool = "";
       upd.agent = "";
-      activity = "Session ended";
       break;
   }
 
@@ -346,58 +370,29 @@ export async function ingest(e: IncomingEvent): Promise<void> {
       summary: prev?.summary,
       tool: label,
       model: prev?.model,
-      actions: (prev?.actions ?? 0) + 1,
+      act: prev?.act,
     };
   }
 
-  // Every tool call is an action with its own status: running → waiting on Sophia → done or failed.
-  let action: AgentAction | undefined;
-  let actionEnd: { id: string; state: { status: ActionStatus; endedAt?: number; error?: string } } | undefined;
-  if (e.event === "PreToolUse" && label) {
-    action = {
-      id: clip(e.toolUseId, 100) ?? `t${now}`,
-      ts: now,
-      tool: label,
-      detail: clip(e.detail, 160),
-      agentId: namedAgent ? e.agentId : undefined,
-      agent: namedAgent ? e.agentType : undefined,
-      status: "running",
-    };
-  } else if ((e.event === "PostToolUse" || e.event === "PostToolUseFailure") && e.toolUseId) {
-    actionEnd = {
-      id: e.toolUseId,
-      state: e.event === "PostToolUse" ? { status: "done", endedAt: now } : { status: "failed", endedAt: now, error: clip(e.error, 140) },
-    };
-  } else if (e.event === "PermissionRequest" && label) {
-    // The approval prompt may not carry the call's ID: take the newest unfinished call to the same tool.
-    let id = e.toolUseId;
-    if (!id) {
-      const [tail, states] = await Promise.all([
-        r.lrange<unknown>(K.actions(e.sessionId), -30, -1),
-        r.hgetall<Record<string, unknown>>(K.actionState(e.sessionId)),
-      ]);
-      const open = tail
-        .map((a) => (typeof a === "string" ? JSON.parse(a) : a) as AgentAction)
-        .filter((a) => a.tool === label && !states?.[a.id]);
-      id = open.at(-1)?.id;
-    }
-    if (id) actionEnd = { id, state: { status: "waiting" } };
+  // Each tool call replaces its owner's latest action (the main session's, or one agent's). No history is kept.
+  const owner = namedAgent && e.agentId ? e.agentId : undefined;
+  if (label && ["PreToolUse", "PostToolUse", "PostToolUseFailure", "PermissionRequest"].includes(e.event)) {
+    const run = owner ? (agentUpdate ?? (await r.hget<AgentRun>(K.agents(e.sessionId), owner)) ?? undefined) : undefined;
+    const next = nextAction(owner ? run?.act : asObj<LiveAction>(cur.act), e, label, now);
+    if (next && owner && run) agentUpdate = { ...run, act: next };
+    else if (next && !owner) upd.act = JSON.stringify(next);
   }
+  if (e.event === "Stop" || e.event === "SessionEnd") upd.act = "";
 
   const p = r.pipeline();
   p.hset(key, upd);
   if (agentUpdate) p.hset(K.agents(e.sessionId), { [agentUpdate.id]: JSON.stringify(agentUpdate) });
-  if (action) {
-    p.rpush(K.actions(e.sessionId), JSON.stringify(action));
-    p.ltrim(K.actions(e.sessionId), -ACTION_CAP, -1);
-    p.hincrby(key, "actionCount", 1);
-  }
-  if (actionEnd) p.hset(K.actionState(e.sessionId), { [actionEnd.id]: JSON.stringify(actionEnd.state) });
   if (prevTicket && prevTicket !== ticket) p.srem(K.ticketSessions(prevTicket), e.sessionId);
   p.sadd(K.ticketSessions(ticket), e.sessionId);
   p.zadd(K.sessions, { score: now, member: e.sessionId });
   p.zadd(K.tickets, { score: now, member: ticket });
-  if (activity) {
+  // Activity records only agents starting and finishing.
+  if (activity && (e.event === "SubagentStart" || e.event === "SubagentStop")) {
     const ev: ActivityEvent = { ts: now, sessionId: e.sessionId, kind: e.event, text: activity, agent: e.agentType };
     p.lpush(K.ticketEvents(ticket), JSON.stringify(ev));
     p.ltrim(K.ticketEvents(ticket), 0, 149);
@@ -418,7 +413,7 @@ function parseSession(raw: Record<string, unknown> | null, agentsRaw: Record<str
   if (!raw || !raw.id) return null;
   const agents = Object.values(agentsRaw ?? {})
     .map((a) => (typeof a === "string" ? (JSON.parse(a) as AgentRun) : (a as AgentRun)))
-    .map((a) => ({ ...a, type: canonicalAgent(a.type) }))
+    .map((a) => ({ ...a, type: canonicalAgent(a.type), tool: readableTool(a.tool), act: readableAct(a.act) }))
     .sort((a, b) => a.startedAt - b.startedAt);
   const status = (str(raw.status) ?? "starting") as SessionStatus;
   const updatedAt = num(raw.updatedAt);
@@ -429,16 +424,16 @@ function parseSession(raw: Record<string, unknown> | null, agentsRaw: Record<str
     command: str(raw.command) ? canonicalCommand(String(raw.command)) : undefined,
     status,
     statusTs: num(raw.statusTs),
-    tool: str(raw.tool) || undefined,
+    tool: readableTool(str(raw.tool)) || undefined,
     agent: str(raw.agent) ? canonicalAgent(String(raw.agent)) : undefined,
-    waitingReason: str(raw.waitingReason) || undefined,
+    waitingReason: readableTool(str(raw.waitingReason)) || undefined,
     summary: str(raw.summary) || undefined,
     startedAt: num(raw.startedAt),
     updatedAt,
     queueId: str(raw.queueId),
     agents,
     model: str(raw.model) || undefined,
-    actionCount: num(raw.actionCount) || undefined,
+    act: readableAct(asObj<LiveAction>(raw.act)),
     // A session waiting on Sophia can sit for hours (a pipeline gate, an approval); only call it stalled after a day.
     stale: ACTIVE_STATUSES.includes(status) && now - updatedAt > (status === "waiting" ? 24 * 60 * 60 * 1000 : STALE_MS),
   };
@@ -599,7 +594,9 @@ export async function getState(selected?: string) {
     const raw = await r.lrange<unknown>(K.ticketEvents(selected), 0, 99);
     const events = raw
       .map((e) => (typeof e === "string" ? JSON.parse(e) : e) as ActivityEvent)
-      .map((e) => (e.agent ? { ...e, agent: canonicalAgent(e.agent) } : e));
+      // Older builds also logged instructions, waits and turn ends; only agents starting and finishing show now.
+      .filter((e) => e.kind === "SubagentStart" || e.kind === "SubagentStop")
+      .map((e) => ({ ...e, text: readableTool(e.text) ?? e.text, ...(e.agent ? { agent: canonicalAgent(e.agent) } : {}) }));
     detail = {
       id: selected,
       sessions: sessions.filter((s) => s.ticket === selected),
@@ -760,22 +757,6 @@ export async function deleteProject(pid: string) {
   await p.exec();
 }
 
-/** A session's tool calls, oldest first, each with its current status. */
-export async function getActions(sessionId: string): Promise<{ actions: AgentAction[]; trimmed: boolean }> {
-  const r = redis();
-  const [raw, states, count] = await Promise.all([
-    r.lrange<unknown>(K.actions(sessionId), 0, -1),
-    r.hgetall<Record<string, unknown>>(K.actionState(sessionId)),
-    r.hget<unknown>(K.session(sessionId), "actionCount"),
-  ]);
-  const actions = raw.map((a) => {
-    const base = (typeof a === "string" ? JSON.parse(a) : a) as AgentAction;
-    const st = states?.[base.id];
-    const state = (typeof st === "string" ? JSON.parse(st) : st) as Partial<AgentAction> | undefined;
-    return { ...base, agent: base.agent ? canonicalAgent(base.agent) : undefined, ...(state ?? {}), status: state?.status ?? "running" } as AgentAction;
-  });
-  return { actions, trimmed: num(count) > actions.length };
-}
 
 export async function renameProject(pid: string, name: string) {
   const pr = await getProject(pid);
