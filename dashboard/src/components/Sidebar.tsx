@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Archive, DotsThree, FolderSimple, PencilSimple, Plus, Question, Robot, SignOut, SquaresFour, Tray } from "@phosphor-icons/react";
 import { NO_TICKET, type TicketSummary } from "@/lib/types";
-import { AGENTS_VIEW, ARCHIVE_VIEW, HELP_VIEW, NEW_PROJECT, STATUS_LABEL, ago, linkSummary, type DashboardState } from "./shared";
+import { AGENTS_VIEW, ARCHIVE_VIEW, HELP_VIEW, NEW_PROJECT, STATUS_LABEL, ago, linkSummary, noDots, type DashboardState } from "./shared";
 
 /** A project row: opens the project; the ⋯ button (shown on hover or focus) opens Rename and Archive. */
 function ProjectRow({
@@ -56,12 +56,12 @@ function ProjectRow({
     setMenu(null);
     fn(t.id);
   };
-  const detail = [linkSummary(t.links), STATUS_LABEL[t.status], t.lastCommand ? `/${t.lastCommand}` : null, ago(t.updatedAt, now)].filter(Boolean).join(" · ");
+  const detail = [linkSummary(t.links), STATUS_LABEL[t.status], t.lastCommand ? `/${t.lastCommand}` : null, ago(t.updatedAt, now)].filter(Boolean).join(", ");
 
   return (
     <div className={`projectRow ${menu ? "menuOpen" : ""}`}>
       <button className={`navItem t-small ${active ? "active" : ""}`} onClick={() => onChoose(t.id)} title={`${t.name}\n${detail}`}>
-        <span className="navLabel"><FolderSimple size={18} weight="bold" aria-hidden="true" /><span className="truncate">{t.name}</span></span>
+        <span className="navLabel"><FolderSimple size={18} weight="bold" aria-hidden="true" /><span className="truncate">{noDots(t.name)}</span></span>
         <span className="navMeta">
           {t.waiting ? (
             <span className="count t-upper">{t.waiting}</span>
@@ -180,7 +180,7 @@ export default function Sidebar({
           <span className="navLabel"><Question size={18} weight="bold" aria-hidden="true" />How to use</span>
         </button>
         <form method="post" action="/api/logout">
-          <button className="btn sm" type="submit"><SignOut size={14} weight="bold" />Sign out</button>
+          <button className="btn sm ghost" type="submit"><SignOut size={14} weight="bold" />Sign out</button>
         </form>
       </div>
     </aside>

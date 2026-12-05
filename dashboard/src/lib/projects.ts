@@ -101,7 +101,7 @@ export function describeLink(id: string): ProjectLink {
   const { key, node, nodeParam } = figmaParts(id);
   const url = `https://www.figma.com/design/${key}/${nodeParam ? `?node-id=${nodeParam}` : ""}`;
   const file = KNOWN_FILES[key] ?? "Figma file";
-  return { id, kind: "figma", label: node ? `${file} · ${node}` : file, url, arg: url };
+  return { id, kind: "figma", label: node ? `${file}, node ${node}` : file, url, arg: url };
 }
 
 /** A Figma file or page link chosen as a project's work file → its link ID. Throws if it isn't Figma. */

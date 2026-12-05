@@ -8,7 +8,7 @@ import HelpView from "./HelpView";
 import NewProject from "./NewProject";
 import Overview from "./Overview";
 import { NEW_FROM_SESSION, ProjectView, UnfiledView } from "./ProjectView";
-import { AGENTS_VIEW, ARCHIVE_VIEW, HELP_VIEW, MODE_TEXT, NEW_PROJECT, NamesContext,
+import { AGENTS_VIEW, ARCHIVE_VIEW, HELP_VIEW, MODE_TEXT, NEW_PROJECT, NamesContext, noDots,
   OpenInContext, QueueContext, type DashboardState } from "./shared";
 import Sidebar from "./Sidebar";
 
@@ -92,7 +92,7 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
 
   function nameOf(id: string) {
     if (id === NO_TICKET) return "Unfiled sessions";
-    return state?.tickets.find((t) => t.id === id)?.name ?? "Project";
+    return noDots(state?.tickets.find((t) => t.id === id)?.name) || "Project";
   }
 
   // ---------- actions ----------

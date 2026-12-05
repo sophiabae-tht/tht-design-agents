@@ -6,6 +6,7 @@ import { DEFAULT_RUN_MODE, FULL_COMMAND, OPEN_COMMAND, PIPELINE, PIPELINE_COMMAN
 import { QueueList } from "./Queue";
 import SessionCard from "./SessionCard";
 import {
+  noDots,
   AGENT_TEAM,
   ActivityList,
   Empty,
@@ -65,9 +66,9 @@ function ProjectCard({
     }
   };
   return (
-    <section className="projectBar" aria-label="Project summary">
+    <section className="projectBar stacked" aria-label="Project summary">
       <div className="barSection">
-        <span className="t-upper c-weaker">Runs</span>
+        <h3 className="t-small c-strong">Runs</h3>
         <div className="barStats">
           <span className="barStat"><b className="t-h4 c-strong">{sessions.length}</b><span className="t-tiny c-weaker">total</span></span>
           <span className={`barStat ${waiting ? "waiting" : ""}`}>
@@ -79,7 +80,7 @@ function ProjectCard({
       </div>
 
       <div className="barSection">
-        <span className="t-upper c-weaker">Work file</span>
+        <h3 className="t-small c-strong">Work file</h3>
         <div className={`workFile ${project.workFile?.isOfficial ? "official" : ""}`}>
           <span className="workFileIcon" aria-hidden="true"><FigmaLogo size={16} weight="bold" /></span>
           <span className="workFileText">
@@ -91,7 +92,7 @@ function ProjectCard({
               <span className="t-small c-strong truncate">[SB] Assets</span>
             )}
             <span className={`t-tiny truncate ${project.workFile?.isOfficial ? "c-alert" : "c-weaker"}`}>
-              {project.workFile?.isOfficial ? "Official file · edits ask first" : project.workFile?.isDefault ? "Default" : "Chosen for this project"}
+              {project.workFile?.isOfficial ? "Official file, edits ask first" : project.workFile?.isDefault ? "Default" : "Chosen for this project"}
             </span>
           </span>
           <button className="btn xs ghost" onClick={onChangeWorkFile}><PencilSimple size={12} weight="bold" />Change</button>
@@ -99,7 +100,7 @@ function ProjectCard({
       </div>
 
       <div className="barSection barLinks">
-        <span className="t-upper c-weaker">Links · {project.links.length}</span>
+        <h3 className="t-small c-strong">Links <span className="t-tiny c-weaker num">{project.links.length}</span></h3>
         <div className="chipRow">
           {project.links.map((l) => (
             <span key={l.id} className="linkChip">
@@ -228,7 +229,7 @@ function PipelinePane({
       {openRun?.status === "waiting" ? (
         <p className="callout t-tiny">
           {openRun.waitingReason && !openRun.waitingReason.startsWith("Pipeline paused")
-            ? `/${openRun.command} is waiting for you: ${openRun.waitingReason.replace(/\.$/, "")}.${/^Approve .*\(/.test(openRun.waitingReason) ? " A background agent's prompt doesn't show in the main chat: in its workspace, press ↓ and open the agent to answer it." : ""}`
+            ? `/${openRun.command} is waiting for you: ${noDots(openRun.waitingReason).replace(/\.$/, "")}.${/^Approve .*\(/.test(openRun.waitingReason) ? " A background agent's prompt doesn't show in the main chat: in its workspace, press ↓ and open the agent to answer it." : ""}`
             : `/${openRun.command} paused${openRunStep ? ` after ${openRunStep}` : ""} for your go-ahead.`}{" "}
           Answer it in its {runApp} {windowWord(runApp)} (opened {new Date(openRun.startedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}) and it carries on. Open in {app} starts a separate, empty session.
         </p>
@@ -239,37 +240,36 @@ function PipelinePane({
           {steps.map(({ p, st, latest, q }, i) => {
             const agent = AGENT_TEAM.find((a) => a.type === p.agent);
             const on = chosen.includes(p.command);
+            // Who runs it and whether it edits Figma, on the same line as the name.
+            const meta = [agent && agent.name !== p.label ? agent.name : null, p.edits ? "edits Figma" : null, latest ? ago(latest.updatedAt, now) : null]
+              .filter(Boolean)
+              .join(", ");
             return (
               <li key={p.command} className={`step ${st} ${on ? "" : "off"}`}>
-                <span className="stepMarker" aria-hidden="true">{st === "done" ? <Check size={16} weight="bold" /> : st === "running" || st === "starting" || st === "waiting" ? "" : i + 1}</span>
+                <span className="stepMarker" aria-hidden="true">{st === "done" ? <Check size={12} weight="bold" /> : st === "running" || st === "starting" || st === "waiting" ? "" : i + 1}</span>
                 <div className="stepBody">
                   <span className="stepTitle">
+                    <input
+                      type="checkbox"
+                      className="stepPick"
+                      checked={on}
+                      disabled={on && chosen.length === 1}
+                      onChange={(e) => toggle(p.command, e.target.checked)}
+                      aria-label={`Include ${p.label} in /pipeline`}
+                      title={on ? "In this project's /pipeline. Uncheck to leave it out; /full still runs it." : "Left out of /pipeline. Check to add it."}
+                    />
                     <span className="t-small c-strong">{p.label}</span>
-                    <label className="stepPick t-tiny c-weaker" title={on ? "Left out of /pipeline when unchecked. /full still runs it." : "Add to this project's /pipeline"}>
-                      <input
-                        type="checkbox"
-                        checked={on}
-                        disabled={on && chosen.length === 1}
-                        onChange={(e) => toggle(p.command, e.target.checked)}
-                        aria-label={`Include ${p.label} in /pipeline`}
-                      />
-                      {on ? "In pipeline" : "Left out"}
-                    </label>
+                    {meta ? <span className="t-tiny c-weaker">{meta}</span> : null}
                   </span>
-                  <span className="t-tiny c-weaker">
-                    {[agent && agent.name !== p.label ? agent.name : null, p.edits ? "Edits Figma" : null, latest ? ago(latest.updatedAt, now) : null]
-                      .filter(Boolean)
-                      .join(" · ") || "\u00a0"}
-                  </span>
-                  {st === "waiting" && latest?.waitingReason ? <span className="t-tiny callout">{latest.waitingReason}</span> : null}
+                  {st === "waiting" && latest?.waitingReason ? <span className="t-tiny callout">{noDots(latest.waitingReason)}</span> : null}
                   {p.command === "adapter" && st !== "queued" ? (
                     <input className="sm" type="text" placeholder="Formats: postcard social" aria-label="Formats for /adapter" value={adaptArgs} onChange={(e) => setAdaptArgs(e.target.value)} />
                   ) : null}
                 </div>
                 <div className="stepSide">
                   {st === "none" || st === "done" ? (
-                    <button className={`btn sm ${st === "done" ? "ghost" : ""}`} disabled={!canQueue} onClick={() => onQueue(p.command)}>
-                      {st === "done" ? <ArrowClockwise size={14} weight="bold" /> : <QueueIcon size={14} weight="bold" />}
+                    <button className={`btn xs ${st === "done" ? "ghost" : ""}`} disabled={!canQueue} onClick={() => onQueue(p.command)}>
+                      {st === "done" ? <ArrowClockwise size={12} weight="bold" /> : <QueueIcon size={12} weight="bold" />}
                       {st === "done" ? "Run again" : "Queue"}
                     </button>
                   ) : (
@@ -321,14 +321,14 @@ function RunsPane({ detail, now }: { detail?: Detail; now: number }) {
       </header>
       <div className="paneScroll">
         {sessions.length ? (
-          <div className="cards">
+          <div className="cards even">
             {visible.map((s) => <SessionCard key={s.id} s={s} now={now} />)}
           </div>
         ) : (
           <Empty>No runs yet.</Empty>
         )}
         {earlier > 0 || showAll ? (
-          <button className="btn xs moreButton" onClick={() => setShowAll((v) => !v)}>
+          <button className="btn xs ghost moreButton" onClick={() => setShowAll((v) => !v)}>
             {showAll ? "Show fewer runs" : `Show ${earlier} earlier run${earlier === 1 ? "" : "s"}`}
           </button>
         ) : null}
@@ -407,7 +407,7 @@ export function ProjectView({
     <div className="view projectView">
       <PageHeader
         crumbs={["Design agents", "Projects"]}
-        title={project.name}
+        title={noDots(project.name)}
         meta={
           <span className="metaLine">
             {project.archivedAt ? <span className="tag t-tiny">Archived</span> : null}
@@ -417,7 +417,7 @@ export function ProjectView({
         }
         actions={
           <span className="headActions">
-            <button className="btn sm" onClick={() => onRename(project.id)}><PencilSimple size={14} weight="bold" />Rename</button>
+            <button className="btn sm ghost" onClick={() => onRename(project.id)}><PencilSimple size={14} weight="bold" />Rename</button>
             {project.archivedAt ? (
               <>
                 <button className="btn sm" onClick={() => onArchive(project.id, false)} title="Back to the project list">
@@ -428,13 +428,15 @@ export function ProjectView({
                 </button>
               </>
             ) : (
-              <button className="btn sm" onClick={() => onArchive(project.id, true)} title="Hides it from the project list and cancels its queued steps. Everything is kept; restore it any time.">
+              <button className="btn sm ghost" onClick={() => onArchive(project.id, true)} title="Hides it from the project list and cancels its queued steps. Everything is kept; restore it any time.">
                 <Archive size={14} weight="bold" />Archive
               </button>
             )}
           </span>
         }
       />
+      {/* Top row: the project overview (its sections stacked) beside the pipeline. Bottom row: Runs beside Activity. */}
+      <div className="panes projectTop">
       <ProjectCard
         project={project}
         sessions={detail?.sessions ?? []}
@@ -443,10 +445,9 @@ export function ProjectView({
         onAddLinks={onAddLinks}
         onRemoveLink={onRemoveLink}
       />
-      <div className="panes projectCols">
         <PipelinePane project={project} detail={detail} now={now} adaptArgs={adaptArgs} setAdaptArgs={setAdaptArgs} onQueue={onQueue} onSetSteps={(steps) => onSetSteps(project.id, steps)} onSetRunMode={(mode) => onSetRunMode(project.id, mode)} />
-        {/* Runs on top, live activity under it: one column beside the pipeline. */}
-        <div className="paneStack">
+      </div>
+      <div className="panes projectBottom">
           <RunsPane detail={detail} now={now} />
           <ActivityPane
             detail={detail}
@@ -462,7 +463,6 @@ export function ProjectView({
               </button>
             }
           />
-        </div>
       </div>
     </div>
   );
@@ -496,7 +496,7 @@ export function UnfiledView({
           </header>
           <div className="scroll paneScroll">
             {sessions.length ? (
-              <div className="cards">
+              <div className="cards even">
                 {sessions.map((s) => (
                   <SessionCard key={s.id} s={s} now={now} actions={<MoveSession sessionId={s.id} projects={projects} onMove={onMove} />} />
                 ))}
@@ -517,9 +517,9 @@ export const NEW_FROM_SESSION = "__newFromSession";
 function MoveSession({ sessionId, projects, onMove }: { sessionId: string; projects: TicketSummary[]; onMove: (sessionId: string, target: string) => void }) {
   return (
     <label className="moveSession">
-      <span className="t-upper c-weaker">Move to</span>
+      <span className="t-tiny c-weak">Move to</span>
       <select
-        className="btn xs"
+        className="select"
         value=""
         aria-label="Move this session to a project"
         onChange={(e) => e.target.value && onMove(sessionId, e.target.value)}

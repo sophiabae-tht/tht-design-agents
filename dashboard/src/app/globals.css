@@ -99,9 +99,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .c-brand { color: var(--text-brand); }
 .nowrap { white-space: nowrap; flex: none; }
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.clamp1, .clamp2 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.clamp1, .clamp2, .clamp3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .clamp1 { -webkit-line-clamp: 1; }
 .clamp2 { -webkit-line-clamp: 2; }
+.clamp3 { -webkit-line-clamp: 3; }
 
 /* ---------- app shell: fits the viewport ---------- */
 .canvas { height: 100vh; padding: clamp(8px, 1.78vh, 16px); }
@@ -207,7 +208,11 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .crumbs { white-space: pre; }
 .pageMeta { max-width: 760px; }
 .metaLine { display: inline-flex; gap: 14px; flex-wrap: wrap; }
-.metaLine > span + span::before { content: "·"; margin-right: 14px; color: var(--text-weaker); }
+/* Meta parts sit side by side with space between them; no divider characters. */
+.parts { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; }
+.parts.oneLine { flex-wrap: nowrap; overflow: hidden; }
+.parts.oneLine > span { white-space: nowrap; }
+.parts.oneLine > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .metaAlert { color: #9a4f04; }
 .pageActions { display: flex; gap: 8px; align-items: center; }
 
@@ -223,15 +228,20 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn.sm { height: var(--ctl-sm); padding: 0 12px; border-radius: 10px; }
 .btn.xs { height: 24px; padding: 0 8px; border-radius: 8px; font-size: var(--fs-tiny); line-height: 1.43; max-width: 100%; }
-.btn.icon { width: var(--ctl-sm); padding: 0; color: var(--text-weak); }
+/* Three levels. Primary: filled navy, the one main action in a view or card. Secondary (plain .btn): white with a
+   border, for actions that matter but aren't the main one. Tertiary (.ghost, and icon buttons): no fill or border
+   until hover, for minor and repeated actions. Danger: red outline, only for actions that delete. */
+.btn.icon { width: var(--ctl-sm); padding: 0; border-color: transparent; background: transparent; color: var(--text-weak); }
 .btn.icon.xs { width: 24px; }
-.btn.icon:hover:not(:disabled) { color: var(--text-strong); }
-.btn.primary { background: var(--text-strong); border-color: var(--text-strong); color: #fff; }
-.btn.primary:hover:not(:disabled) { background: #2b2f63; }
-.btn.danger { color: #b42318; }
-.btn.danger:hover:not(:disabled) { border-color: #b42318; }
-.btn.ghost { background: var(--bg-sunken); border-color: transparent; color: var(--text-strong); }
-.btn.ghost:hover:not(:disabled) { background: #e2e4ee; box-shadow: none; }
+.btn.icon:hover:not(:disabled) { color: var(--text-strong); background: var(--bg-sunken); border-color: transparent; box-shadow: none; }
+.btn.primary { background: var(--text-strong); border-color: var(--text-strong); color: #fff; font-weight: 600; box-shadow: 0 1px 2px rgba(12, 15, 65, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+.btn.primary:hover:not(:disabled) { background: #2b2f63; border-color: #2b2f63; box-shadow: 0 4px 12px rgba(12, 15, 65, 0.18); }
+.btn.danger { color: #b42318; border-color: rgba(180, 35, 24, 0.32); }
+.btn.danger:hover:not(:disabled) { border-color: #b42318; background: #fdecea; box-shadow: none; }
+.btn.icon.danger { border-color: transparent; }
+.btn.icon.danger:hover:not(:disabled) { color: #b42318; background: #fdecea; }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--text-weak); }
+.btn.ghost:hover:not(:disabled) { background: var(--bg-sunken); border-color: transparent; color: var(--text-strong); box-shadow: none; }
 .iconButton {
   width: 28px; height: 28px; display: inline-grid; place-items: center; flex: none;
   border: 0; border-radius: 8px; background: transparent; color: var(--text-weaker); cursor: pointer;
@@ -259,8 +269,19 @@ input::placeholder, textarea::placeholder { color: #6c7098; }
 .recommend { padding: 1px 6px; border-radius: 99px; background: var(--brand-weaker); color: var(--text-brand); }
 .runModeBar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 10px; border-radius: var(--r-sm); background: var(--bg-app); }
 .runModeBar p { flex: 1 1 220px; margin: 0; }
-.keepOpen { display: flex; align-items: center; gap: 6px; margin: 0; padding: 6px 10px; border-radius: var(--r-sm); background: var(--bg-app); color: var(--text-weak); }
-.keepOpen svg { flex: none; color: var(--text-brand); }
+.keepOpen { display: flex; align-items: flex-start; gap: 6px; margin: 0; color: var(--text-weaker); }
+.keepOpen svg { flex: none; margin-top: 3px; color: var(--text-weaker); }
+/* Up next settings: a label column and a control column in one quiet panel, a hairline between rows. */
+.queueSettings { display: grid; grid-template-columns: auto minmax(0, 1fr); margin: 0; padding: 0 12px; border-radius: var(--r-sm); background: var(--bg-app); }
+.queueSetting { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; gap: 16px; padding: 8px 0; }
+.queueSetting + .queueSetting { border-top: 1px solid var(--line); }
+.queueSetting dt { margin: 0; }
+.queueSetting dd { display: flex; margin: 0; min-width: 0; }
+/* The switches fill their row, each option an equal share. */
+.queueSetting .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; }
+.queueSetting .segmented button { justify-content: center; min-width: 0; }
+.queueEmpty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 120px; padding: 16px; text-align: center; }
+.queueEmptyIcon { display: inline-grid; place-items: center; width: 40px; height: 40px; margin-bottom: 8px; border-radius: 12px; background: var(--bg-sunken); color: var(--text-weak); }
 .segmented button.on { background: var(--bg-raised); color: var(--text-strong); box-shadow: var(--shadow-raised); }
 
 /* ---------- status ---------- */
@@ -280,6 +301,11 @@ input::placeholder, textarea::placeholder { color: #6c7098; }
 .pill.compact { padding: 3px; }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .pill.failed { background: #b42318; color: #fff; }
+/* On the page header's tinted background, status badges are frosted white glass. Waiting and Failed keep their solid alert colors. */
+.pageMeta .pill:not(.waiting):not(.failed) {
+  background: rgba(255, 255, 255, 0.55); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8), 0 1px 2px rgba(30, 34, 80, 0.06);
+}
 
 .countBadge { padding: 0 8px; border-radius: 99px; background: var(--bg-raised); color: var(--text-weaker); border: 1px solid var(--line); }
 
@@ -428,37 +454,45 @@ input::placeholder, textarea::placeholder { color: #6c7098; }
 .upnext { grid-column: 1 / 8; min-height: 0; max-height: 100%; container-type: inline-size; }
 @container (max-width: 400px) {
   .upnext .recommend { display: none; }
-  .upnext .openInBar { flex-direction: column; align-items: stretch; gap: 6px; }
-  .upnext .openInBar .segmented { align-self: flex-start; }
+  .upnext .queueSettings { grid-template-columns: minmax(0, 1fr); }
+  .upnext .queueSetting { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 }
 .upnext, .team { overflow: hidden; }
 .team { grid-column: 8 / 13; min-height: 0; max-height: 100%; }
-.teamGrid { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start; }
+.teamGrid { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; align-content: start; margin: 0 -8px; }
+/* Team: a plain list, no box per agent. The header link stays on the title row. */
+.team .tileHead { flex-wrap: nowrap; }
+.team .tileHead .btn { flex: none; margin-right: -8px; }
 .teamMember {
   width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
-  padding: calc(var(--sp) * 0.5) 10px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--bg-app); cursor: pointer; text-align: left;
+  padding: 6px 8px; border: 0; border-radius: var(--r-sm); background: transparent; cursor: pointer; text-align: left;
 }
 .teamMember:disabled { cursor: default; }
-.teamMember:hover:not(:disabled) { background: var(--bg-raised); box-shadow: var(--shadow-raised); }
+.teamMember:hover:not(:disabled) { background: var(--bg-app); }
 .teamMember.waiting { background: #fff6e8; }
 
 /* ---------- agents page ---------- */
 .agentScroll { flex: 1 0 auto; display: flex; flex-direction: column; gap: calc(var(--sp) + 4px); margin: -4px; padding: 4px; }
 .agentSection { display: flex; flex-direction: column; gap: 10px; }
 .agentSection > h2 { padding: 0 4px; }
-.agentGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--sp); align-content: start; }
+.agentGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--sp); align-content: start; }
 .agentPanel {
-  display: flex; flex-direction: column; gap: calc(var(--sp) * 0.75); min-width: 0;
-  padding: calc(var(--pad) - 2px) var(--pad); border-radius: var(--r-lg); background: var(--bg-raised); border: 1px solid var(--line); box-shadow: var(--shadow-card);
+  display: flex; flex-direction: column; gap: 12px; min-width: 0;
+  padding: 16px; border-radius: var(--r-lg); background: var(--bg-raised); border: 1px solid var(--line); box-shadow: var(--shadow-card);
 }
 .agentPanel.none { box-shadow: none; background: rgba(255, 255, 255, 0.7); }
-.agentPanelHead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
-.agentPanelTitle { display: flex; flex-direction: column; min-width: 0; }
-.agentNow { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 12px; border-radius: var(--r-md); background: var(--bg-app); }
+.agentPanelHead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.agentPanelTitle { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+.agentPanelTitle h2 { margin: 0; }
+.agentPanel > p { margin: 0; }
+.agentNow { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: var(--r-md); background: var(--bg-app); }
 .agentNow.running { background: var(--brand-weaker); }
 .agentNow.waiting { background: #fff6e8; }
-.agentNow .btn { display: inline-flex; gap: 4px; margin-top: 2px; }
-.agentPanelFoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
+.agentNowHead { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.agentWhere { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; min-width: 0; max-width: 60%; background: var(--bg-raised); }
+.agentPanelFoot { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: auto; }
+.agentPanelFoot .commandChips { flex: 1 1 auto; min-width: 0; }
+.agentPanelFoot .parts { flex: none; line-height: 24px; }
 .commandChips { display: flex; gap: 6px; flex-wrap: wrap; }
 
 /* queue */
@@ -484,21 +518,24 @@ input::placeholder, textarea::placeholder { color: #6c7098; }
 /* ---------- panes (project, unfiled, new) ---------- */
 .panes { flex: 1 0 420px; min-height: 420px; display: grid; gap: var(--sp); }
 .panes.three { grid-template-columns: minmax(280px, 320px) minmax(0, 1fr) minmax(280px, 340px); }
-.panes.two { grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); }
+.panes.two { grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); }
 .panes.two.wideLeft { grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); }
-/* Pipeline on the left, widest; Runs above Activity on the right. minmax(0, …) so no column forces a sideways scroll. */
-.panes.projectCols { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
-/* The project page grows with its content and the page is the one scroll: no pane scrolls inside. Runs reads in full at a
-   glance; Activity fills the rest of the column so both columns end together. */
-.paneStack { display: flex; flex-direction: column; gap: var(--sp); min-width: 0; }
-.paneStack > .runsPane { flex: none; }
-.paneStack > .activityPane { flex: 1 0 auto; }
-.panes.projectCols .pane { max-height: none; overflow: visible; }
+/* Project page, two rows. Top: the overview (its sections stacked) beside the pipeline. Bottom: Runs beside Activity.
+   minmax(0, …) so no column forces a sideways scroll. The page is the one scroll: no pane scrolls inside. Cards in a row
+   share one height: the tallest card's. */
+.panes.projectTop { grid-template-columns: minmax(260px, 0.7fr) minmax(0, 1.3fr); align-items: stretch; flex: none; min-height: 0; }
+.panes.projectBottom { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: stretch; flex: none; min-height: 0; }
+.panes.projectTop .pane, .panes.projectBottom .pane { max-height: none; overflow: visible; }
+/* The overview's sections stack: Runs, then Work file, then Links, each under a hairline. */
+.projectBar.stacked { grid-template-columns: minmax(0, 1fr); align-content: start; padding: 16px 0; }
+.projectBar.stacked .barSection + .barSection { border-left: 0; border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
+.projectBar.stacked .barSection.barLinks { grid-column: auto; }
 .projectBar {
   display: grid; grid-template-columns: auto minmax(240px, 340px) minmax(0, 1fr); gap: 0; align-items: start; flex: none;
   padding: 14px 0; border-radius: var(--r-lg); background: var(--bg-raised); border: 1px solid var(--line); box-shadow: var(--shadow-card);
 }
 /* Three labeled sections divided by hairlines: Runs, Work file, Links. Labels are small caps so the values carry the weight. */
+.barSection > h3 { display: flex; align-items: baseline; gap: 6px; }
 .barSection { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 0 var(--pad); }
 .barSection + .barSection { border-left: 1px solid var(--line); }
 .barStats { display: flex; gap: 24px; }
@@ -544,25 +581,24 @@ input::placeholder, textarea::placeholder { color: #6c7098; }
 /* The work file is a setting, not a link, so its icon is neutral. */
 .workFileIcon { background: var(--bg-sunken); color: var(--text-weak); }
 
-/* pipeline steps */
-.steps { display: flex; flex-direction: column; }
-.step { position: relative; display: grid; grid-template-columns: var(--ctl-sm) minmax(0, 1fr) auto; gap: 14px; padding: calc(var(--sp) * 0.6) 0; align-items: start; }
-.step:not(:last-child)::before { content: ""; position: absolute; left: calc(var(--ctl-sm) / 2 - 1px); top: calc(var(--ctl-sm) + var(--sp) * 0.6); bottom: calc(var(--sp) * -0.6); width: 2px; background: var(--bg-sunken); }
+/* pipeline steps: one compact row each (marker, checkbox, name and who runs it, action); extras wrap under it */
+.steps { display: flex; flex-direction: column; --mark: 22px; --rowPad: 5px; }
+.step { position: relative; display: grid; grid-template-columns: var(--mark) minmax(0, 1fr) auto; gap: 10px; padding: var(--rowPad) 0; align-items: start; }
+.step:not(:last-child)::before { content: ""; position: absolute; left: calc(var(--mark) / 2 - 1px); top: calc(var(--mark) + var(--rowPad) + 1px); bottom: calc(var(--rowPad) * -1 + 1px); width: 2px; background: var(--bg-sunken); }
 .step.done:not(:last-child)::before { background: #d3ecdd; }
 .stepMarker {
-  width: var(--ctl-sm); height: var(--ctl-sm); flex: none; border-radius: 99px; display: grid; place-items: center;
-  border: 2px solid var(--line-strong); color: var(--text-weaker); background: var(--bg-raised); font-size: var(--fs-tiny); line-height: 1.43;
+  width: var(--mark); height: var(--mark); margin-top: 1px; flex: none; border-radius: 99px; display: grid; place-items: center;
+  border: 2px solid var(--line-strong); color: var(--text-weaker); background: var(--bg-raised); font-size: var(--fs-upper); line-height: 1; font-variant-numeric: tabular-nums;
 }
 .step.done .stepMarker { background: #e8f5ee; border-color: #bfe2cd; color: #2f7d52; }
-.step.running .stepMarker, .step.starting .stepMarker { border-color: var(--brand-mid); background: radial-gradient(circle, var(--brand-mid) 5px, var(--brand-weaker) 6px); }
-.step.waiting .stepMarker { border-color: #9a4f04; background: radial-gradient(circle, #e8890c 6px, #fff1dc 7px); box-shadow: 0 0 0 4px rgba(232, 137, 12, 0.18); }
+.step.running .stepMarker, .step.starting .stepMarker { border-color: var(--brand-mid); background: radial-gradient(circle, var(--brand-mid) 4px, var(--brand-weaker) 5px); }
+.step.waiting .stepMarker { border-color: #9a4f04; background: radial-gradient(circle, #e8890c 4px, #fff1dc 5px); box-shadow: 0 0 0 3px rgba(232, 137, 12, 0.18); }
 .step.queued .stepMarker, .step.launched .stepMarker { border-style: dashed; color: var(--text-weak); }
-.stepBody { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 4px; }
-.stepBody input { margin-top: 6px; max-width: 280px; }
-.stepSide { padding-top: 2px; }
-.stepTitle { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
-.stepPick { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-.stepPick input { width: 14px; height: 14px; margin: 0; accent-color: var(--brand); }
+.stepBody { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.stepBody input[type="text"] { max-width: 280px; }
+.stepSide { display: flex; align-items: center; min-height: 24px; }
+.stepTitle { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; min-height: 24px; }
+.stepPick { width: 14px; height: 14px; margin: 0; flex: none; accent-color: var(--brand); cursor: pointer; }
 .step.off .stepMarker, .step.off .stepTitle > .t-small { opacity: 0.45; }
 .pipeRunButtons { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .step.none .stepBody .t-small { color: var(--text-weak); }
@@ -576,6 +612,10 @@ input::placeholder, textarea::placeholder { color: #6c7098; }
 
 /* session cards */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 10px; }
+/* Runs on a project: a lone run card fills the pane; two or more sit side by side when there's room. */
+.runsPane .cards { grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
+/* Session cards keep one height across every row, set by the tallest; content is clamped so none runs long. */
+.cards.even { grid-auto-rows: 1fr; }
 .card { display: flex; flex-direction: column; gap: 8px; padding: calc(var(--sp) * 0.85); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--bg-app); }
 .card.waiting { background: #fff6e8; }
 .cardHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
@@ -634,7 +674,7 @@ input::placeholder, textarea::placeholder { color: #6c7098; }
   .today .runRows { flex: 1 1 0; }
   .upnext { grid-column: 8 / 13; grid-row: 2 / 4; }
   .team { grid-column: 1 / 8; grid-row: 3; }
-  .teamGrid { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 6px; }
+  .teamGrid { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 2px 12px; }
   .teamMember { padding: 4px 8px; gap: 8px; }
   .teamMember > .nowrap { display: none; }
   .needsMore { max-height: calc(var(--sp) * 5); }
@@ -644,7 +684,7 @@ input::placeholder, textarea::placeholder { color: #6c7098; }
   /* The project page is the exception: it scrolls as one page so Runs and Activity never scroll inside their cards. */
   .main:has(.projectView) { overflow-y: auto; }
   .view.projectView { flex: 1 0 auto; }
-  .projectView .panes { flex: 1 0 auto; }
+  .projectView .panes { flex: none; }
 }
 /* Shorter desktop windows: Today, the team and the queue side by side so none is squeezed to nothing. */
 @media (min-width: 1101px) and (min-height: 620px) and (max-height: 820px) {
@@ -654,6 +694,7 @@ input::placeholder, textarea::placeholder { color: #6c7098; }
   .upnext { grid-column: 6 / 10; grid-row: 2; }
   .team { grid-column: 10 / 13; grid-row: 2; }
   .teamGrid { grid-template-columns: minmax(0, 1fr); }
+  .teamMember > .nowrap { display: inline; }
 }
 /* Medium desktop: project summary wraps its links under the stats. */
 @media (max-width: 1280px) {
@@ -675,7 +716,7 @@ input::placeholder, textarea::placeholder { color: #6c7098; }
   .metric { grid-column: span 6; }
   .upnext, .team, .today { max-height: 480px; }
   .teamGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .panes.three, .panes.two, .panes.two.wideLeft, .panes.projectCols { grid-template-columns: minmax(0, 1fr); }
+  .panes.three, .panes.two, .panes.two.wideLeft, .panes.projectTop, .panes.projectBottom { grid-template-columns: minmax(0, 1fr); }
   .panes { flex: none; min-height: 0; }
   .pane { max-height: 640px; }
 }
@@ -719,9 +760,17 @@ ul.helpSteps { list-style: disc; }
 }
 
 /* ---------- unfiled: move a session ---------- */
-.cardActions { display: flex; padding-top: 8px; border-top: 1px solid var(--line); }
+.cardActions { display: flex; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
 .moveSession { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; }
-.moveSession select { flex: 1; min-width: 0; text-align: left; cursor: pointer; }
+.moveSession .select { flex: 1; }
+/* Dropdowns: same height, border and radius as a small secondary button, with our own caret in place of the native one. */
+.select {
+  -webkit-appearance: none; appearance: none; min-width: 0; height: var(--ctl-sm); padding: 0 32px 0 12px;
+  border: 1px solid var(--line-strong); border-radius: 10px; color: var(--text-strong); font-size: var(--fs-tiny); line-height: 1.43;
+  background: var(--bg-raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath fill='%23565a86' d='M216.49 104.49l-80 80a12 12 0 0 1-17 0l-80-80a12 12 0 0 1 17-17L128 159l71.51-71.52a12 12 0 0 1 17 17Z'/%3E%3C/svg%3E") no-repeat right 10px center / 12px 12px;
+  text-overflow: ellipsis; white-space: nowrap; overflow: hidden; cursor: pointer; transition: border-color 120ms, box-shadow 120ms;
+}
+.select:hover { border-color: rgba(31, 34, 71, 0.28); box-shadow: var(--shadow-raised); }
 
 /* ---------- live status icons and the live line (what an agent is doing now) ---------- */
 .actionIcon { display: inline-grid; place-items: center; height: 20px; color: var(--text-weaker); }
@@ -732,7 +781,7 @@ ul.helpSteps { list-style: disc; }
 .actionIcon.failed { color: var(--rose); }
 .actionError { color: var(--rose); }
 /* One line, replaced by each tool call: icon, the call and what it works on, time on the right. */
-.liveLine { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 4px 6px; margin: 2px -6px 0; border-radius: var(--r-sm); background: var(--bg-raised); }
+.liveLine { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 4px 6px; margin: 2px 0 0; border-radius: var(--r-sm); background: var(--bg-raised); }
 .liveLine.waiting { background: #fff1dc; }
 .liveLine.failed { background: #fdecea; }
 .liveLine > .num { line-height: 20px; white-space: nowrap; }
@@ -758,9 +807,16 @@ ul.helpSteps { list-style: disc; }
 .runStats dd { margin: 2px 0 0; }
 .runStats { padding: 8px 10px; border-radius: var(--r-sm); background: var(--bg-raised); }
 .runAgents { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.runAgent { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; align-items: start; }
+/* Each agent is its own white container, like the stats above it; its live line sits under a hairline inside it. */
+.runAgent { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; align-items: start; padding: 8px 10px; border-radius: var(--r-sm); background: var(--bg-raised); }
+.runAgent .liveLine { margin: 6px 0 0; padding: 6px 0 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+.runAgent .liveLine.waiting, .runAgent .liveLine.failed { padding: 4px 6px; border-top: 0; border-radius: var(--r-sm); }
+.runAgent .liveLine.waiting { background: #fff1dc; }
+.runAgent .liveLine.failed { background: #fdecea; }
 .runAgentBody { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .runAgentBody p { margin: 0; }
+/* A final message sits under the same hairline as a live line, in body color so it reads as the message itself. */
+.finalNote { margin: 6px 0 0; padding: 6px 0 0; border-top: 1px solid var(--line); color: var(--text-strong); line-height: 20px; }
 .runAgentHead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
 .runAgentName { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 20px; }
 .runAgentTime { line-height: 20px; }
@@ -769,7 +825,7 @@ ul.helpSteps { list-style: disc; }
 .waitingCallout .c-strong { color: inherit; font-weight: 600; }
 .moreButton { align-self: flex-start; }
 .activityWrap { display: flex; flex-direction: column; gap: 8px; }
-/* Card sections (Agents): a rule above, a small heading, then the content. */
-.runSection { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); min-width: 0; }
+/* Card sections (Agents): a small heading, then one container per item. */
+.runSection { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; min-width: 0; }
 .runSectionHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
 .runSectionHead h4 { margin: 0; }

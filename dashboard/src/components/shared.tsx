@@ -337,13 +337,43 @@ export function statusOf(s: Session) {
   return s.stale ? "stale" : s.status;
 }
 
+/** Older stored text (link labels, wait reasons, project names) joined its parts with midpoints; show commas instead. */
+export const noDots = (s?: string) => (s ?? "").replace(/\s+·\s+/g, ", ");
+
+/**
+ * A session's or agent's final message as plain text. Messages are written in Markdown: links keep their text, code,
+ * bold and headings lose their marks, and lines run together so a clamped preview reads as one paragraph.
+ */
+export const plainText = (md?: string) =>
+  noDots(
+    (md ?? "")
+      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/`([^`]*)`/g, "$1")
+      .replace(/(\*\*|__)(.*?)\1/g, "$2")
+      .replace(/^\s{0,3}(#{1,6}\s+|[-*+]\s+|\d+\.\s+|>\s?)/gm, "")
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
+
+/** Parts of a meta line side by side with space between them: a horizontal stack, no divider characters. */
+export function Parts({ items, className = "" }: { items: React.ReactNode[]; className?: string }) {
+  const shown = items.filter((x) => x !== null && x !== undefined && x !== false && x !== "");
+  return (
+    <span className={`parts ${className}`}>
+      {shown.map((x, i) => (
+        <span key={i}>{x}</span>
+      ))}
+    </span>
+  );
+}
+
 export function linkSummary(links: ProjectLink[]) {
   if (!links.length) return "No links yet";
   const tickets = links.filter((l) => l.kind === "linear").map((l) => l.label);
   const figma = links.filter((l) => l.kind === "figma").length;
   const ticketText = tickets.slice(0, 2).join(", ") + (tickets.length > 2 ? ` +${tickets.length - 2}` : "");
   const figmaText = figma ? `${figma} Figma ${figma === 1 ? "link" : "links"}` : "";
-  return [ticketText, figmaText].filter(Boolean).join(" · ");
+  return [ticketText, figmaText].filter(Boolean).join(", ");
 }
 
 // ---------- contexts ----------
@@ -519,7 +549,7 @@ export function ActivityList({ events, visible = ACTIVITY_VISIBLE }: { events: A
   return (
     <div className="activityWrap">
       {earlier > 0 ? (
-        <button className="btn xs moreButton" onClick={() => setLimit((n) => n + ACTIVITY_VISIBLE)}>
+        <button className="btn xs ghost moreButton" onClick={() => setLimit((n) => n + ACTIVITY_VISIBLE)}>
           Show {Math.min(ACTIVITY_VISIBLE, earlier)} earlier
         </button>
       ) : null}

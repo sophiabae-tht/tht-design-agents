@@ -72,6 +72,7 @@ Each recipe has the references it comes from, how to build it in Figma, who it s
 - Build: an ellipse 120–160% of the frame width, centered, its top edge at 40–55% of the frame height. Linear gradient from top to bottom, `illo/brandMid` → `illo/brandWeaker` (light falls from above), or a radial glow from the center. For 2's stacked spheres, put a second, smaller arc behind in a lighter step. Nothing else on the page uses a stroke.
 - Text on the dome: white text on `illo/brandMid` (#6773EE) is about 4.0:1, so only large text (Print Heading 2 and up) may sit on it. Body copy goes above the dome on the light ground, or on a `background/inverse` area.
 - Dark version: the front dome is solid `print/brandDark #3B458F` (or `background/inverse` on screen), the back arc #7682BC peeking 40+ above it, and the CTA, phone number and QR (on its plain white square) sit on the dome in white. This gives the piece its hero; the light version needs a saturated element elsewhere.
+- Dark version with dense copy: the dome holds only the CTA, phone number and QR. Steps, benefits and the footnote stay on the paper above it (or below it, on a light band), so the dome never gets crowded. If the dome's content needs more than about a third of its visible height, move something back onto paper.
 - The arc sets the page: the copy above it should use the space the arc leaves (for example the headline set larger and lower, closer to the horizon), not sit in the same block every direction uses.
 - Suits: members (calm, one shape) and B2B. Print: good. Build the gradient from the print-safe ramp (#3B458F → #7682BC → #B4BBDF → #D6DDF0) and add grain (P8).
 
@@ -82,6 +83,7 @@ Each recipe has the references it comes from, how to build it in Figma, who it s
 
 **R3 · One hero, everything else steps back.** Emphasis by omission: one item in saturated brand blue, every peer in grey or pale tint. (8, 6, 5, 23)
 - Build: decide the one thing first (the benefit that matters, the active step, the CTA). It gets `fill/brandStrong`. Its peers get `illo/brandWeaker` or a neutral fill, and `text/weak`.
+- In print, the hero gets `print/brandDark #3B458F` and its peers `print/brandWeak #D6DDF0` or `print/brandMid #B4BBDF`, with peer text in `print/displayText #1A2256` (about 15:1 on white). `text/weak` has no print-safe swatch, so don't use it on print; let the fills do the stepping back, not grey text.
 - Suits: everyone. This is P7 made concrete. Print: good.
 
 **R4 · Background does the sectioning.** Gradients fade between sections instead of rules or boxes. A hard cut to navy marks a chapter change. (3, 24, 5, 13, 15)
@@ -119,6 +121,7 @@ Each recipe has the references it comes from, how to build it in Figma, who it s
 
 **R11 · Two-tone headline.** One headline, two tones or two weights: a dark line and a muted line (8, 27), or one emphasized word (5, 7). (8, 27, 5, 7, 4)
 - Build: `text/strong` for the first line, `text/weak` (#565A86, 6.6:1 on white) or `text/weaker` (#696D9B, 4.9:1) for the second. Or a weight mix in one line: Bold (620) for the key word, Regular (500) for the rest. Both are library styles, so this is system-safe.
+- In print, use the print-safe swatches instead: `print/displayText #1A2256` for the first line and `print/brandDark #3B458F` for the second (about 15:1 and 8.7:1 on white). `text/weak` and `text/weaker` have no print-safe swatch, so don't use them on print.
 - A gradient-filled key word (4, 29, 33) is (proposed), digital only, Display or Heading 1 size, with contrast checked at the lightest stop.
 - Suits: everyone. It replaces adding a second accent color.
 
@@ -140,7 +143,7 @@ Each recipe has the references it comes from, how to build it in Figma, who it s
 **R15 · Hub and orbit.** The member or the CTA in the center, with things in orbit or joined by thin spokes. (3, 18, 29, 20) Same as G-P2.
 - Build: the center is the CTA, a phone (TCL or Samsung frame) or the member circle. 5–8 satellites (library icons in `iconContainer`) on an invisible circle, evenly spaced, optionally with 1 px spokes at 30%. 3 puts the icons around the CTA, so the button becomes the center of gravity.
 - If the hub crops at the frame edge, crop it decisively (at least a third of the ring off the page) and keep every satellite either fully in or fully out. A half-cut icon at the edge reads as a mistake.
-- When the center is the CTA, the QR sits right beside the center (or in it, on its plain white square), next to the "scan" line, not in another column.
+- When the center is the CTA, the QR sits right beside the center circle, never inside it, on its plain white square next to the "scan" line, not in another column.
 - Suits: members ("everything in one place") and B2B. Print: spokes at least 0.5 pt.
 
 **R16 · Fanned stack.** One card with two tilted copies fanned behind it means "many" in one object. (34, 30)

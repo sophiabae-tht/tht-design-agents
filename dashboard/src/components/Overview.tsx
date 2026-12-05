@@ -5,6 +5,8 @@ import { NO_TICKET, PIPELINE, PIPELINE_RUNS } from "@/lib/types";
 import { ArrowRight, CheckCircle, Info, Play, Plus, Rows, TerminalWindow, Tray, WarningCircle } from "@phosphor-icons/react";
 import { QueueList } from "./Queue";
 import {
+  Parts,
+  noDots,
   AGENT_TEAM,
   Avatar,
   Empty,
@@ -76,7 +78,7 @@ function BriefCard({ state, onOpen }: { state: DashboardState; onOpen: (id: stri
       <div className="briefActions">
         <button className="btn sm" onClick={() => onOpen(NEW_PROJECT)}><Plus size={16} weight="bold" />New project</button>
         {unfiled?.active ? (
-          <button className="btn sm" onClick={() => onOpen(NO_TICKET)}><Tray size={16} weight="bold" />Unfiled sessions · {unfiled.active}</button>
+          <button className="btn sm" onClick={() => onOpen(NO_TICKET)}><Tray size={16} weight="bold" />Unfiled sessions <span className="count t-upper">{unfiled.active}</span></button>
         ) : null}
       </div>
     </section>
@@ -103,12 +105,10 @@ function NeedsYouCard({ sessions, onOpen, now }: { sessions: Session[]; onOpen: 
               {agent ? <Avatar tone={agent.tone} icon={agent.icon} /> : <Avatar tone="amber" icon={WarningCircle} />}
               <div className="needsText">
                 <span className="t-small c-strong truncate">{top.ticket === NO_TICKET ? "Unfiled session" : nameOf(top.ticket)}</span>
-                <span className="t-tiny c-weak truncate">
-                  {[top.command ? `/${top.command}` : null, agent?.name, ago(top.updatedAt, now)].filter(Boolean).join(" · ")}
-                </span>
+                <Parts className="t-tiny c-weak oneLine" items={[top.command ? `/${top.command}` : null, agent?.name, ago(top.updatedAt, now)]} />
               </div>
             </div>
-            {top.waitingReason ? <p className="callout t-tiny">{top.waitingReason}</p> : null}
+            {top.waitingReason ? <p className="callout t-tiny">{noDots(top.waitingReason)}</p> : null}
             <div className="needsButtons">
               <button className="btn primary" onClick={() => onOpen(top.ticket)}>Open project<ArrowRight size={16} weight="bold" /></button>
               <span className="t-tiny c-weaker">Approve in its {top.openedIn ? appLabel(top.openedIn) : app} {windowWord(top.openedIn ? appLabel(top.openedIn) : app)}</span>
@@ -231,22 +231,23 @@ function TodayCard({ sessions, queue, now, onOpen }: { sessions: Session[]; queu
             const unfiled = s.ticket === NO_TICKET;
             const project = unfiled ? "Unfiled" : nameOf(s.ticket);
             const step = currentStep(s);
-            const label = s.command
-              ? `/${s.command}${PIPELINE_RUNS.has(s.command) && step ? ` · ${PIPELINE.find((p) => p.command === step)?.label ?? step}` : ""}`
-              : primaryAgent(s)?.name ?? "Session";
+            const label = s.command ? `/${s.command}` : primaryAgent(s)?.name ?? "Session";
+            // A pipeline run names the step it's on, as its own word beside the command.
+            const stepLabel = s.command && PIPELINE_RUNS.has(s.command) && step ? PIPELINE.find((p) => p.command === step)?.label ?? step : undefined;
             const timing =
               meta.tone === "waiting"
                 ? `since ${clock(s.updatedAt)}`
                 : active
                   ? `${duration(now - s.startedAt)} so far`
-                  : `${duration(s.updatedAt - s.startedAt)} · ${clock(s.updatedAt)}`;
+                  : `${duration(s.updatedAt - s.startedAt)}, ended ${clock(s.updatedAt)}`;
             return (
               <li key={s.id}>
-                <button className={`runItem ${meta.tone}`} onClick={() => onOpen(s.ticket)} title={`${label} · ${project} · started ${clock(s.startedAt)}`}>
+                <button className={`runItem ${meta.tone}`} onClick={() => onOpen(s.ticket)} title={`${[label, stepLabel, project].filter(Boolean).join(", ")}, started ${clock(s.startedAt)}`}>
                   <span className={`swatch ${meta.tone}`} aria-hidden="true" />
                   <span className="runLabel">
                     <span className="runTitle">
                       <span className="t-small c-strong nowrap">{label}</span>
+                      {stepLabel ? <span className="t-tiny c-weak nowrap">{stepLabel}</span> : null}
                       <span className="t-tiny c-weaker truncate">{project}</span>
                     </span>
                     {unfiled ? null : (
@@ -301,45 +302,63 @@ function UpNextCard({
           <h2 id="upNextTitle" className="t-h4 titleWithCount">
             Up next {state.queued.length ? <span className="countBadge t-tiny">{state.queued.length}</span> : null}
           </h2>
-          <p className="t-tiny c-weaker">{MODE_TEXT[state.queueMode]} {state.queueRunningCount}/{state.maxParallel} slots.</p>
+          <p className="t-tiny c-weaker">{MODE_TEXT[state.queueMode]} {state.queueRunningCount} of {state.maxParallel} slots in use.</p>
         </div>
-        <div className="tileTools">
-          {state.queueMode === "manual" ? (
+        {state.queueMode === "manual" ? (
+          <div className="tileTools">
             <button className="btn sm primary" disabled={!canStart} onClick={() => onStartNext(canStart)}>
               <Play size={14} weight="bold" />{canStart ? `Start next ${canStart}` : "Start next"}
             </button>
-          ) : null}
-          <div className="segmented sm" role="radiogroup" aria-label="Queue mode">
-            {MODES.map((m) => (
-              <button key={m.mode} role="radio" aria-checked={state.queueMode === m.mode} className={state.queueMode === m.mode ? "on" : ""} onClick={() => onSetMode(m.mode)}>
-                {m.label}
-              </button>
-            ))}
           </div>
-        </div>
-      </header>
-      <div className="openInBar">
-        <span className="t-tiny c-weak">Opens in</span>
-        <div className="segmented sm" role="radiogroup" aria-label="Open queued steps in">
-          {(["cmux", "terminal"] as OpenIn[]).map((o) => (
-            <button key={o} role="radio" aria-checked={state.openIn === o} className={state.openIn === o ? "on" : ""} onClick={() => onSetOpenIn(o)}>
-              {o === "cmux" ? <Rows size={14} weight="bold" /> : <TerminalWindow size={14} weight="bold" />}
-              {o === "cmux" ? "cmux" : "Terminal"}
-              {o === "cmux" && recommendCmux ? <span className="recommend t-upper">Recommended</span> : null}
-            </button>
-          ))}
-        </div>
-        {recommendCmux && state.openIn === "terminal" ? (
-          <span className="t-tiny c-weaker">{projectsInPlay} projects in play. cmux keeps them in separate workspaces.</span>
         ) : null}
-      </div>
+      </header>
+      {/* Settings: one label column, one control column, so the two switches line up. */}
+      <dl className="queueSettings">
+        <div className="queueSetting">
+          <dt className="t-tiny c-weak">Starts</dt>
+          <dd>
+            <div className="segmented sm" role="radiogroup" aria-label="Queue mode">
+              {MODES.map((m) => (
+                <button key={m.mode} role="radio" aria-checked={state.queueMode === m.mode} className={state.queueMode === m.mode ? "on" : ""} onClick={() => onSetMode(m.mode)}>
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </dd>
+        </div>
+        <div className="queueSetting">
+          <dt className="t-tiny c-weak">Opens in</dt>
+          <dd>
+            <div className="segmented sm" role="radiogroup" aria-label="Open queued steps in">
+              {(["cmux", "terminal"] as OpenIn[]).map((o) => (
+                <button key={o} role="radio" aria-checked={state.openIn === o} className={state.openIn === o ? "on" : ""} onClick={() => onSetOpenIn(o)}>
+                  {o === "cmux" ? <Rows size={14} weight="bold" /> : <TerminalWindow size={14} weight="bold" />}
+                  {o === "cmux" ? "cmux" : "Terminal"}
+                  {o === "cmux" && recommendCmux ? <span className="recommend t-upper">Recommended</span> : null}
+                </button>
+              ))}
+            </div>
+          </dd>
+        </div>
+      </dl>
       <p className="keepOpen t-tiny">
         <Info size={14} weight="bold" aria-hidden="true" />
-        Keep {state.openIn === "terminal" ? "Terminal" : "cmux"} open while agents work. Closing it stops their runs.
+        <span>
+          Keep {state.openIn === "terminal" ? "Terminal" : "cmux"} open while agents work; closing it stops their runs.
+          {recommendCmux && state.openIn === "terminal" ? ` ${projectsInPlay} projects in play: cmux keeps them in separate workspaces.` : ""}
+        </span>
       </p>
-      <div className="scroll tileScroll">
-        <QueueList items={state.queued} now={state.now} onOpen={onOpen} />
-      </div>
+      {state.queued.length ? (
+        <div className="scroll tileScroll">
+          <QueueList items={state.queued} now={state.now} onOpen={onOpen} />
+        </div>
+      ) : (
+        <div className="queueEmpty">
+          <span className="queueEmptyIcon" aria-hidden="true"><Tray size={20} weight="bold" /></span>
+          <p className="t-small c-strong">Nothing queued</p>
+          <p className="t-tiny c-weaker">Queue a step from a project&apos;s pipeline.</p>
+        </div>
+      )}
     </section>
   );
 }
@@ -353,18 +372,19 @@ function TeamCard({ sessions, now, onOpen }: { sessions: Session[]; now: number;
       <header className="tileHead">
         <div>
           <h2 id="teamTitle" className="t-h4">Agent team</h2>
-          <p className="t-tiny c-weaker">
-            {working} of {AGENT_TEAM.length} working{waiting ? ` · ${waiting} ${waiting === 1 ? "needs" : "need"} you` : ""}
-          </p>
+          <Parts className="t-tiny c-weaker" items={[`${working} of ${AGENT_TEAM.length} working`, waiting ? `${waiting} ${waiting === 1 ? "needs" : "need"} you` : null]} />
         </div>
-        <button className="btn sm" onClick={() => onOpen(AGENTS_VIEW)}>All agents<ArrowRight size={14} weight="bold" /></button>
+        <button className="btn xs ghost" onClick={() => onOpen(AGENTS_VIEW)}>All agents<ArrowRight size={12} weight="bold" /></button>
       </header>
       <ul className="teamGrid scroll">
         {team.map(({ a, st }) => (
           <li key={a.type}>
             <button className={`teamMember ${st.state}`} disabled={!st.session} onClick={() => st.session && onOpen(st.session.ticket)} title={a.role}>
               <Avatar tone={a.tone} icon={a.icon} size="sm" />
-              <span className="t-tiny c-strong truncate">{a.name}{st.mode && (st.state === "running" || st.state === "waiting") ? ` · ${st.mode}` : ""}</span>
+              <span className="t-tiny c-strong truncate">
+                {a.name}
+                {st.mode && (st.state === "running" || st.state === "waiting") ? <span className="c-weaker"> {st.mode}</span> : null}
+              </span>
               {st.state === "running" || st.state === "waiting" ? (
                 <Pill status={st.state} compact />
               ) : (

@@ -2,7 +2,7 @@
 
 import { CheckCircle, CircleNotch, DotsThree, Hourglass, XCircle } from "@phosphor-icons/react";
 import type { AgentRun, LiveAction, Session } from "@/lib/types";
-import { Pill, agentMode, appLabel, clock, duration, modelLabel, statusOf, useName, useOpenIn, windowWord } from "./shared";
+import { Pill, agentMode, appLabel, clock, duration, modelLabel, plainText, statusOf, useName, useOpenIn, windowWord } from "./shared";
 
 const AGENTS_SHOWN = 3;
 
@@ -46,6 +46,10 @@ export default function SessionCard({
   const hidden = agents.length - shown.length;
   // The main session's own work only matters when no agent is doing it.
   const mainLive = active && !agents.some((a) => a.status === "running");
+  const showLive = mainLive && !!(s.act || s.tool);
+  // Between turns and once done: the session's latest final message, as plain text.
+  const final = !active ? plainText(s.summary) : "";
+  const mainIcon = showLive ? AGENT_ICON.running : st === "failed" ? AGENT_ICON.failed : AGENT_ICON.done;
 
   return (
     <article className={`card runCard ${st === "waiting" ? "waiting" : ""}`}>
@@ -78,14 +82,29 @@ export default function SessionCard({
 
       {s.waitingReason && st === "waiting" ? <WaitingCallout reason={s.waitingReason} where={`${app} ${windowWord(app)}`} /> : null}
 
-      {mainLive && (s.act || s.tool) ? <LiveLine act={s.act} tool={s.tool} now={now} /> : null}
-
-      {s.summary && !active ? <p className="t-tiny c-weak clamp2">{s.summary}</p> : null}
+      {/* The main session, labeled like an agent row: what it's doing while it works, its final message once a turn ends.
+          Each turn's final message replaces the last one. */}
+      {showLive || final ? (
+        <div className="runAgent runMain">
+          <span className={`actionIcon ${mainIcon.cls}`} title={mainIcon.label} aria-label={mainIcon.label}>
+            <mainIcon.icon size={14} weight={showLive ? "bold" : "fill"} />
+          </span>
+          <div className="runAgentBody">
+            <div className="runAgentHead">
+              <span className="runAgentName">
+                <span className="t-tiny c-strong">Main session</span>
+                {s.model ? <span className="t-tiny c-weak" title={s.model}>{modelLabel(s.model)}</span> : null}
+              </span>
+            </div>
+            {showLive ? <LiveLine act={s.act} tool={s.tool} now={now} /> : <p className="finalNote t-tiny clamp3" title={final}>{final}</p>}
+          </div>
+        </div>
+      ) : null}
 
       {shown.length ? (
         <section className="runSection" aria-label="Agents">
           <header className="runSectionHead">
-            <h4 className="t-upper c-weaker">Agents</h4>
+            <h4 className="t-small c-strong">Agents</h4>
             <span className="t-tiny c-weaker num">{agents.length}</span>
           </header>
           <ul className="runAgents">
@@ -141,8 +160,8 @@ function AgentRow({ a, s, now }: { a: AgentRun; s: Session; now: number }) {
           {time !== undefined ? <span className="runAgentTime t-tiny c-weak num">{duration(time)}</span> : null}
         </div>
         {a.status === "running" && (a.act || a.tool) ? <LiveLine act={a.act} tool={a.tool} now={now} /> : null}
-        {/* One line keeps the card short; the full summary is in the tooltip. */}
-        {a.summary && a.status !== "running" ? <p className="t-tiny c-weak clamp1" title={a.summary}>{a.summary}</p> : null}
+        {/* Its final message, like the main session's: two lines, the full text in the tooltip. */}
+        {a.summary && a.status !== "running" ? <p className="finalNote t-tiny clamp2" title={plainText(a.summary)}>{plainText(a.summary)}</p> : null}
       </div>
     </li>
   );

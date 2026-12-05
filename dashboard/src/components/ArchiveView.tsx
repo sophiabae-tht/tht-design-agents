@@ -2,7 +2,7 @@
 
 import { ArrowCounterClockwise, ArrowRight, Archive, Trash } from "@phosphor-icons/react";
 import { NO_TICKET, type TicketSummary } from "@/lib/types";
-import { Empty, PageHeader, ago, linkSummary } from "./shared";
+import { Empty, PageHeader, Parts, ago, linkSummary, noDots } from "./shared";
 
 /** Archived projects: kept in full, hidden from the project list. Open, restore or delete each one. */
 export default function ArchiveView({
@@ -36,10 +36,8 @@ export default function ArchiveView({
               <li key={t.id} className="archiveRow">
                 <span className="archiveIcon" aria-hidden="true"><Archive size={18} weight="bold" /></span>
                 <button className="archiveName" onClick={() => onOpen(t.id)}>
-                  <span className="t-small c-strong truncate">{t.name}</span>
-                  <span className="t-tiny c-weaker truncate">
-                    {[linkSummary(t.links), `archived ${ago(t.archivedAt ?? now, now)}`].filter(Boolean).join(" · ")}
-                  </span>
+                  <span className="t-small c-strong truncate">{noDots(t.name)}</span>
+                  <Parts className="t-tiny c-weaker oneLine" items={[linkSummary(t.links), `archived ${ago(t.archivedAt ?? now, now)}`]} />
                 </button>
                 <span className="archiveActions">
                   <button className="btn sm ghost" onClick={() => onOpen(t.id)}>Open<ArrowRight size={14} weight="bold" /></button>

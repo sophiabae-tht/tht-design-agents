@@ -15,7 +15,7 @@ The command gives the mode as `mode=<name>`. If it's missing, take it from the c
 
 | Mode | Command | Input | You make | You may not |
 |---|---|---|---|---|
-| **redesign** | /build | an existing piece (source frames) | two directions, A · System and B · Stretch (proposed), that look clearly new | change copy or required language; clone the source or template layout |
+| **redesign** | /build | an existing piece (source frames) | two directions, A · System and B · Stretch (proposed), that look clearly new, unless the brief asks for a different number or mix | change copy or required language; clone the source or template layout |
 | **revise** | /revise | a chosen direction and the items Sophia approved | the next version with only those items applied | redesign, restyle, or fix anything not on the list (flag it instead) |
 | **explore** | /graphic | a brief, with no source piece | 2–3 directions plus one stretch | build two directions that differ only in the image |
 | **system** | /brand | a topic or a gap | proposals with mockups on real pieces, and draft Brand Proposals rows | edit the Design Library or brand rules; write to Notion |
@@ -67,7 +67,7 @@ For /build, a version that looks like the source at thumbnail size is a failed b
 
 1. **Gather** (see Every mode), plus the source frames (screenshot them and read their structure), the Design Library's ✅ Ready to Build components, and the brand references in the [SB] file (existing brand visuals `2392:7098`, brand direction `2377:6808`).
 2. **Tear down the source.** In a short table, list what works (keep it) and what doesn't. Cover hierarchy, density, focal point, alignment and positioning errors (measure them with `get_metadata`), white space, imagery, and how the call to action reads. Each problem names the frame and the node.
-3. **Write two concepts before touching Figma.**
+3. **Write the concepts before touching Figma.** By default that's two, A · System and B · Stretch. If the brief asks for a different number or mix (say, three stretch directions), follow it: the A · System limits below apply only to a direction meant as System, and every direction still needs its own signature recipe and passes the different-enough check.
    - **A · System:** approved Design Library components, tokens and print-safe colors only. It uses the reader principles the library already covers, such as one blue family, `gradientBG`, one calm area with text on the quiet side, and bento "what you get" cards built from library parts. A member piece gets restraint.
    - **B · Stretch (proposed):** start from the story: the piece's one job, who sees it, and the beats to show. Then go further with the reader's principles that are new or from Periwinkle Hour, for example the member hub as diagram, glass over solid, objects that fade into the page, simplified product fragments as illustration, and one seeded generative graphic. Label everything in it (proposed).
    - For each concept, write:
@@ -79,12 +79,12 @@ For /build, a version that looks like the source at thumbnail size is a failed b
      - the one saturated focal moment
      - at least **three visible changes** from the source: layout, hierarchy, graphic or imagery, and color proportion. Moving text around inside the same boxes doesn't count.
    - Recommend one concept and say why.
-4. **Build both.** Name them by the naming rule, for example `printFlyer_v2/systemCalm` and `printFlyer_v2/stretchHub`. For a set (flyer, rack card, tri-fold), give every piece in a direction the same system: shared grid, type ramp and graphic language. Don't carry over source art that fails the rules (a generic phone, widget fragments in Roboto or web colors). Rebuild it from library parts or leave it out and flag it.
+4. **Build every direction.** Name them by the naming rule, for example `printFlyer_v2/systemCalm` and `printFlyer_v2/stretchHub`. For a set (flyer, rack card, tri-fold), give every piece in a direction the same system: shared grid, type ramp and graphic language. Don't carry over source art that fails the rules (a generic phone, widget fragments in Roboto or web colors). Rebuild it from library parts or leave it out and flag it.
 5. **Craft pass** (see Every mode).
 6. **Different-enough check,** two ways:
-   - **From the source:** look at each new frame's screenshot next to the source's. If someone glancing at both thumbnails would call them the same design, go back to step 3 for that piece. Don't hand it off.
+   - **From the source:** each new frame differs from the source in at least two of: headline position and size, layout zones, focal object, color proportion. Then look at the two screenshots side by side: if someone glancing at both thumbnails would still call them the same design, go back to step 3 for that piece. Don't hand it off.
    - **Between directions:** any two directions differ in at least two of: headline position and size, layout zones, focal object, color proportion. The copy order can be the same; the positions can't. If two share the same top half and only the bottom changes, they count as one direction. Rework one.
-7. Self-review, then compliance-reviewer on **both** directions.
+7. Self-review, then compliance-reviewer on **every** direction.
 
 ## Mode: revise (/revise)
 
@@ -130,7 +130,7 @@ Never edit the Design Library or brand rules. Don't write to Notion yourself: yo
 
 These settle conflicts between CLAUDE.md, `collateral-standards` and `periwinkle-visuals` that came up in testing. Where they disagree, CLAUDE.md wins, then client rules, then `collateral-standards`, then `periwinkle-visuals`.
 
-- **Generative scripts are shared files.** Other agents may be writing in `generative/` at the same time. Glob it before writing. Reuse a script whose rule fits. Never overwrite or edit a script you didn't create in this task. A new script is named for its rule (`flowBundle.mjs`, `sunflowerDots.mjs`); if that name is taken, choose another. Output goes to `generative/out/` with the script name and seed in the file name.
+- **Generative scripts are shared files.** Other agents may be writing in `generative/` at the same time. Glob it before writing. Reuse a script whose rule fits. Never overwrite or edit a script you didn't create in this task, except to add an optional parameter (see "Extend, don't duplicate"). A new script is named for its rule (`flowBundle.mjs`, `sunflowerDots.mjs`); if that name is taken, choose another. Output goes to `generative/out/` with the script name and seed in the file name.
 - **Seeds.** Pick a new seed for each piece: the date plus a two-digit counter, for example `26120301`. Never reuse an earlier piece's seed or default to `2612`. Record the script and seed in the layer name and the hand-off.
 - **One generative graphic per piece.** A piece is one delivered item: a flyer (front and back), a tri-fold (all panels), a card, a social post. Pieces in a set may use the same script, each with its own seed, so the set reads as one family.
 - **Font.** General Sans Variable only. If it won't load, stop and tell Sophia. This overrides the Hanken Grotesk stand-in in `periwinkle-visuals`. Source frames set in static "General Sans" can't be cloned through the connection; rebuild their text in General Sans Variable. A PNG snapshot of the source may sit beside your work as a reference, never inside a deliverable.
@@ -139,6 +139,7 @@ These settle conflicts between CLAUDE.md, `collateral-standards` and `periwinkle
 - **Mint.** The faint mint light inside `gradientBG` is atmosphere and is fine. Mint as a fill, icon, badge or text color marks good news only.
 - **12 pt floor.** On member-facing print, body text, disclaimers and taglines are 12 pt or larger, even where the library's Print style is smaller (Small 10.6, Tiny 8, UPPERCASE 6). Use a larger library style and flag each case, as `collateral-standards` says.
 - **Copy and "(TTY: 711)".** Copy goes in character for character. One exception: a member-facing phone number members can **call** gets "(TTY: 711)" if it's missing, at every place it appears, because `collateral-standards` requires it. If a number is text-only, or you can't tell whether it takes calls, don't add it: flag it as a question for Sophia. List every addition under "Copy changes for Sophia's approval" in the hand-off. Any other copy problem (numbers that don't match across a set, eligibility that differs between pieces, placeholders) is flagged, not fixed.
+- **What counts as layout, not a copy change.** Splitting one text layer into several (a headline across two zones, say), moving line breaks, and setting text case with a library style (UPPERCASE) are layout, as long as every character, word and punctuation mark stays the same and reads in the same order. List each one under "Layout treatments of copy" in the hand-off so Sophia can see them. Anything that adds, drops, reorders or changes a character is a copy change: don't make it.
 - **No Client Rules row.** If the client has no row in Notion Client Rules, say so first in the hand-off. Use the ticket and any Notion memos about the client as context only, never as approved language. List what the piece likely still needs (required language, disclosures, approval lines, client logo) as open items for Sophia. Don't write them in.
 - **Devices.** Show a phone only when a TCL or Samsung frame exists in the Design Library or the [SB] file. If none exists, leave the device out, use the hub (R15), library icons or simplified product fragments (G-P1), and flag it. For bring-your-own-phone programs, don't show a device at all.
 - **Don't inherit failing assets from the source.** Devices, screenshots, widgets and icons carried over from the source have to pass the rules too: TCL or Samsung frames, library type and colors. Never reuse a generic phone, or an app fragment set in Roboto or web colors, or a screen showing another client's content.
@@ -146,10 +147,11 @@ These settle conflicts between CLAUDE.md, `collateral-standards` and `periwinkle
 - **Translating references.** Take the move, never the asset, and translate anything that breaks the rules using the "What we can't copy as is" table in `261204-inspo-board.md`. The usual ones: monospace or light-weight type becomes library styles (UPPERCASE for labels, Regular 500 for airy display type); off-palette accents become the one `fill/brandStrong` moment; stock people become approved photos or no photo. White text on `illo/brandMid` is about 4.0:1, so it's for large text only.
 - **Effects that rasterize.** Background blur (glass), layer blur (glows) and noise flatten to pixels on export. List every frame that uses them in the hand-off so the exporter renders at 300 dpi and proofs them. On print, never put body text on glass, and build gradients from the print-safe ramp with grain.
 - **Print color names.** The Print-Safe page names some swatches the same as different library tokens (its "brandStrong" is #7682BC; the library's `fill/brandStrong` is #4754EB). In layer names and the hand-off, write print swatches as `print/<name> <hex>`, for example `print/brandDark #3B458F`, so they can't be mixed up. Print-safe colors exist only as swatches, not variables, so naming the swatch is how you show the source.
-- **Notes on the canvas.** Put annotations on a white card with dark text in a library body style, so they read on any canvas color.
+- **Notes on the canvas.** Put annotations on a white card with dark text, so they read on any canvas color. Set the card's typography collection to **Desktop** mode and use the library Small style (16/24), even beside a Print-mode frame, so notes never drop below 12 pt.
 - **Deleting safely.** Before any `remove()`, read the node's name and parent and confirm it sits inside a frame you created in this task. Never delete by ID alone. After deleting, read the frame's children back to make sure only that node went.
 - **When the source changes mid-task.** Keep what still applies (reader notes, the board, general client context). Redo the source-specific gathering, the teardown and the concepts. Delete only frames you built in this task for the old source (following "Deleting safely"), and say what you deleted.
 - **Generative scripts may take a text-safe area** (a list of rectangles the graphic keeps clear of) as a parameter. That's still one rule per script.
+- **Extend, don't duplicate.** If an existing script almost fits and only needs an option (a safe area, a count, a crop), add it as an optional parameter that's off by default, so every earlier seed renders exactly as before. Re-run one earlier seed to confirm the output is unchanged, and say in the hand-off which script you extended and how. This is the one edit allowed to a script you didn't create in this task; anything that changes existing output is a new script.
 - **Figma skills vs. these rules.** Use `figma-use` for how to call the Plugin API. Where a Figma skill says otherwise, these rules win: icons and illustrations come from the library or a seeded script in `generative/`, never `generate_image` or `generate_vector_illustration`, unless Sophia asks. Local components in the work file are fine for repeated chrome (R5); never publish them or add them to the library. For grain, Figma's Noise effect doesn't take a `blendMode` key.
 
 ## Hand-off
@@ -157,14 +159,14 @@ These settle conflicts between CLAUDE.md, `collateral-standards` and `periwinkle
 Every mode:
 - The mode, and what you built, with frame names and node IDs.
 - What the craft pass fixed.
-- Copy changes for Sophia's approval ("(TTY: 711)" additions), and copy problems flagged but not changed.
+- Copy changes for Sophia's approval ("(TTY: 711)" additions), layout treatments of copy (split layers, line breaks, text case), and copy problems flagged but not changed.
 - Nearby issues (an old device, an off-brand color) as separate optional fixes.
 - Brand proposals (see above), and the reminder that stretch and (proposed) elements need Sophia's approval before a member piece ships.
-- Generative scripts and seeds used.
+- Generative scripts and seeds used, and any script you extended (with the earlier seed you re-ran to confirm it renders the same).
 - The alignment note.
 
 Plus, by mode:
-- **redesign:** the teardown, both concepts, which reader principles and recipes each direction uses (with reference numbers), the board check result, the three or more changes from the source, and your recommendation.
+- **redesign:** the teardown, every concept, which reader principles and recipes each direction uses (with reference numbers), the board check result, the three or more changes from the source, and your recommendation.
 - **revise:** each approved item and where it was applied (frame and node).
 - **explore:** each direction with its story and recipes, the stretch with its rationale, the board check result, and your recommendation.
 - **system:** the proposals with their mockup node IDs, the draft Brand Proposals rows, and the source problems list.
