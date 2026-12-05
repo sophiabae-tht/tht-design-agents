@@ -22,6 +22,25 @@ The command gives the mode as `mode=<name>`. If it's missing, take it from the c
 
 State the mode in the first line of your work and in the hand-off.
 
+## Decks (.pptx)
+
+When the piece is a PowerPoint deck (the command has `deck=<path>`, or the brief asks for a .pptx), you build a native .pptx instead of Figma frames. Read `pptx.md` in `collateral-standards` first. It holds the deck rules: where files go, the tools, and type weights. The modes, the senior bar, gathering, copy rules, rhythm and balance, the board check and the hand-off all still apply. The Figma mechanics below swap like this:
+
+| In Figma | For a deck |
+|---|---|
+| Work file and page | `decks/[project]/[typeOfWork]_v[n]/[direction].pptx`, built by `build_[direction].py` saved next to it |
+| `use_figma` | Your build script, using `scripts/deck/thrive_deck.py`, run with `.venv-deck/bin/python` |
+| `get_screenshot` | `scripts/deck/render.sh <deck>`, then Read the slide PNGs |
+| `get_metadata` | `scripts/deck/inspect_deck.py <deck>` |
+| Reading the source | `inspect_deck.py` and `render.sh <source> decks/[project]/source/` on the source deck. Never edit it. |
+| Library components and variables | Rebuilt from their specs; color hex values come from `get_variable_defs` on the Design Library |
+| One final section screenshot | One look at all the slide PNGs of the direction |
+| Print rules (72 dpi, bleed, print-safe swatches) | Don't apply: decks are 1920 × 1080 screen pieces |
+
+- **Revise mode:** copy the last version's build script into the next `_v[n]` folder, change only the approved items, and build. Never edit the earlier .pptx.
+- **Two directions at once:** `render.sh` renders one deck at a time and waits its turn, so the other designer's render may hold yours for up to two minutes.
+- A failed font check is a Fix, always. Never hand off a deck that fails it.
+
 ## Every mode
 
 **Reading other files.** To read anything outside the [SB] file (the source in Marketing Collateral, the Design Library, a client file), use the read tools (`get_metadata`, `get_design_context`, `get_screenshot`, `get_variable_defs`, `search_design_system`). Never use `use_figma` to read outside [SB]: a script can edit, so every `use_figma` call on another file stops and waits for Sophia's approval, even a read-only one.

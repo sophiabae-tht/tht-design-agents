@@ -5,6 +5,8 @@ description: Industry standards and the definition of done for Thrive client col
 
 # Collateral standards
 
+**Two rule sets.** This file covers everything, and its build rules (typography weights, Figma styles, print frames) are for pieces built in Figma. Decks built as native PowerPoint files (.pptx) also follow [`pptx.md`](pptx.md) in this skill: where it differs (file location, tools, type weights, checking), it wins for decks. Read it whenever the piece is a .pptx.
+
 | Area | Standard |
 |---|---|
 | Accessibility | WCAG 2.2 AA. Text contrast 4.5:1, or 3:1 for large text (18pt+, or 14pt+ bold). Never color alone. Alt text on digital images. Live text in email. |
@@ -17,7 +19,9 @@ description: Industry standards and the definition of done for Thrive client col
 | Phone numbers | Every member-facing phone number is followed by "(TTY: 711)". Numbers match across a set. |
 | Devices | TCL and Samsung only. |
 
-## Typography
+## Typography (Figma)
+
+For .pptx decks, see the Typography section of `pptx.md`: decks use the static General Sans files (Medium for Regular, Semibold for Bold), because PowerPoint can't draw General Sans Variable at those weights.
 
 Source: Design Library, Typography page (`2qInscNwKFev5GvfLGyI0d`, node `467:384`). Font: **General Sans Variable** only. Always apply the library text styles; this table is for checking them.
 

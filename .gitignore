@@ -4,3 +4,5 @@ generative/out/
 references/inbox/*
 !references/inbox/.gitkeep
 exports/
+decks/
+.venv-deck/

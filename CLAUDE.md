@@ -20,6 +20,7 @@ Design agents for Thrive client collateral. This repo holds the agents' instruct
 | Feedback Log | data source `collection://42af2767-0992-8140-8785-000b512ae066` (Piece relates to Collateral Library) |
 | Brand Proposals | data source `collection://42af2767-0992-81ae-8b7d-000bc775698a` |
 | Requesters | Susanna Sensing, Regan Clay, Daisy Bourne |
+| PowerPoint decks | `decks/[project]/[typeOfWork]_v[n]/[direction].pptx` in this repo, git-ignored. Tools in `scripts/deck/` (run `scripts/deck/setup.sh` once). Rules: `collateral-standards/pptx.md` |
 | Exports | `exports/[project]/[piece]_v[n]/` in this repo, git-ignored. Written by `/exporter` |
 | Agent dashboard | `dashboard/` (Next.js), live at https://tht-design-agents.vercel.app. Fed by `.claude/hooks/report-event.*`; queued commands opened by `scripts/queue-runner.mjs` |
 
@@ -30,7 +31,7 @@ Design agents for Thrive client collateral. This repo holds the agents' instruct
 - Library conventions: Title Case for files and pages; camelCase for components, component properties, tokens, layers, and Lottie files; library versions dated YYMMDD-XX. No generic names ("Frame 123", "postcard front").
 - The Design Library is the source of truth. Use components from its ✅ Ready to Build section and its color and type variables. WIP pages are unapproved (reference only, labeled (proposed)). Archive pages are never used.
 - Periwinkle Hour (periwinkle-visuals skill) is experimental. Use it only in explorations and brand proposals, label anything from it (proposed), and never cite it as an approved rule.
-- Typography: General Sans Variable only, for everything. If it isn't available in Figma, stop and tell Sophia instead of substituting another font.
+- Typography: General Sans Variable only, for everything built in Figma. PowerPoint decks use the static General Sans files instead (see PowerPoint decks below). If it isn't available in Figma, stop and tell Sophia instead of substituting another font.
 - Type scale and hierarchy follow the Design Library Typography page (`2qInscNwKFev5GvfLGyI0d`, node `467:384`): Mobile scale for phone and app screens, Desktop for web, email, decks and social, Print for print. Use the library text styles (Display, Heading 1–4, Small, Tiny, UPPERCASE in Bold or Regular), never raw sizes or weights. Full table in the `collateral-standards` skill.
 - Color mode: design everything in RGB, print included. Converting to CMYK is the exporter's job; no CMYK values or Pantone swatches go into Figma.
 - Print: use the RGB values of the swatches on the Thrive Print-Safe Colors page, never the web hex. If a library color has no print-safe equivalent, flag it; don't invent one.
@@ -46,6 +47,15 @@ Design agents for Thrive client collateral. This repo holds the agents' instruct
 - Final files come from the exporter agent (`/exporter`): it checks size, bleed, resolution, color and build method, then exports to `exports/` (git-ignored) with a manifest. Figma exports RGB only, so the exporter converts print files to CMYK (PDF/X, the printer's profile, 100% K body text) and checks them. If it can't, it marks the conversion not done. Crop marks stay a hand-off step. It never claims a file is CMYK or print-ready when it isn't.
 - Nothing leaves Thrive without a Go from the marketer agent (`/marketer`) and Sophia's yes. The marketer checks; it never sends, prints or publishes.
 
+## PowerPoint decks
+
+Decks can be built as native .pptx files instead of Figma frames. They follow a separate rule set, `pptx.md` in the `collateral-standards` skill, beside the Figma rules above:
+
+- Same as Figma: client rules, required language, accessibility, naming, versions never overwritten, approvals.
+- Different: decks are built by script with `scripts/deck/thrive_deck.py`, checked through PowerPoint itself (`scripts/deck/render.sh`), and kept in `decks/`, not Figma.
+- Type: General Sans, the same typeface as Figma, but from the static font files: "General Sans Medium" for the library's Regular (500) and "General Sans Semibold" for its Bold (600). PowerPoint can't draw General Sans Variable at those weights. This is the one exception to the General Sans Variable rule. The font check in `render.sh` fails anything else, including Calibri.
+- Agents never upload a deck to SharePoint, OneDrive, Teams or anywhere else. Sophia does.
+
 ## Project inputs
 
 A project is a set of links: any number of Linear tickets (DES-123) and Figma links (frames or files). Commands get all of them, for example `/build DES-123 https://www.figma.com/design/…?node-id=695-83`.
@@ -53,6 +63,7 @@ A project is a set of links: any number of Linear tickets (DES-123) and Figma li
 - **Linear ticket(s):** the request, requester, client, due date, and comments. Look up related Slack threads by ticket ID.
 - **Figma link(s):** the frames to work on or from. A link with `node-id` is a specific frame; without it, ask which frame.
 - **Figma only, no ticket:** work from the frames and Sophia's notes. Skip Linear entirely. Ask Sophia for anything a ticket would normally give (client, audience, due date, required language) instead of guessing.
+- **Deck:** `deck=<path to .pptx>` is a source PowerPoint deck. Decks on SharePoint are downloaded by Sophia into `decks/[project]/source/` first.
 - **Several links:** treat them as one piece of work. Say which frame each finding or change belongs to.
 
 ## Approvals

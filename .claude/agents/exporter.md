@@ -36,7 +36,8 @@ Before checking anything, write the target spec for each frame: channel, final (
 - Email: 600 px wide, single column, from the DES-80 template. Images exported at 2× (1200 px), JPG for photos and PNG for flat art, each under about 200 KB. Live text, never text baked into images. Alt text for every image. Check dark mode.
 - Social: Instagram feed 1080 × 1350 (4:5) or 1080 × 1080; stories and reels 1080 × 1920 with about 250 px clear top and bottom; LinkedIn 1200 × 627 for link posts or 1080 × 1080; Facebook 1080 × 1080 or 1200 × 630. sRGB. PNG for text-heavy art, JPG for photos.
 - Web and app: exact px at 1×, plus 2× (and 3× for app). SVG for logos and icons. WebP or PNG for images.
-- Decks: 1920 × 1080, PDF.
+- Decks built in Figma: 1920 × 1080, PDF.
+- Decks built in PowerPoint (.pptx): see "PowerPoint decks" below.
 
 **File names:** `[Client]_[Piece]_[Format]_v[n][-es].[ext]`, for example `PHW_MemberMailer_Postcard6x4_v3.pdf`. Spanish files add `-es`. No member details, ever.
 
@@ -67,6 +68,17 @@ Mark each **Pass**, **Fix** (the exact layer or element and the change) or **Can
 3. **Check the result** before calling it CMYK: every color is CMYK (no RGB left), body text is 100% K, total ink is within the limit, fonts are embedded, and page size still matches trim plus bleed. Compare a render against the RGB export; periwinkle, mint and any gradient will shift, so name them for the printed proof.
 4. **Name it** `[Client]_[Piece]_[Format]_v[n]_CMYK.pdf` next to the RGB file, and keep the RGB file.
 5. **If you can't convert** (no converter, no profile, Sophia hasn't said yes), the color step is **Not done**: deliver the RGB PDF named `_RGB`, write the exact Acrobat settings for Sophia, and the verdict is Not ready for print. Never hand the printer the RGB file as if it were final.
+
+## PowerPoint decks
+
+For a .pptx deck, sections 2 to 4 are replaced by this. Read `pptx.md` in `collateral-standards` first.
+
+1. **Right file.** The newest version in `decks/[project]/` by the naming rule, earlier versions kept.
+2. **Render and check.** Run `scripts/deck/render.sh <deck> exports/[project-name]/[piece]_v[n]/`. It writes PowerPoint's own PDF and the slide PNGs there and runs the font check. A font check fail, or any page that isn't 1920 × 1080, is a Fix. Read every PNG for clipped or overflowing text, missing images and leftover placeholder text.
+3. **Structure.** Run `scripts/deck/inspect_deck.py <deck>`: every shape named, text is live, no empty text boxes or off-slide shapes, images at 2× their placed size or more (check the source files with `sips`).
+4. **Files.** Copy the .pptx next to the PDF as `[Client]_[Piece]_v[n].pptx` and `[Client]_[Piece]_v[n].pdf`. Delete the PNG folder from `exports/` once you've checked it; the designer's copy in `decks/` stays.
+5. **Fonts don't travel.** The manifest says the PDF is the file for anyone outside the design team, and the .pptx is only for people with the static General Sans files installed. Font embedding: Can't verify.
+6. No CMYK step. If the deck will be printed, flag it as a Fix: it needs a print build.
 
 ## Output
 
