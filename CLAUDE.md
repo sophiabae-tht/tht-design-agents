@@ -32,7 +32,7 @@ Design agents for Thrive client collateral. This repo holds the agents' instruct
 - The Design Library is the source of truth. Use components from its ✅ Ready to Build section and its color and type variables. WIP pages are unapproved (reference only, labeled (proposed)). Archive pages are never used.
 - Periwinkle Hour (periwinkle-visuals skill) is experimental. Use it only in explorations and brand proposals, label anything from it (proposed), and never cite it as an approved rule.
 - Typography: General Sans Variable only, for everything built in Figma. PowerPoint decks use the static General Sans files instead (see PowerPoint decks below). If it isn't available in Figma, stop and tell Sophia instead of substituting another font.
-- Type scale and hierarchy follow the Design Library Typography page (`2qInscNwKFev5GvfLGyI0d`, node `467:384`): Mobile scale for phone and app screens, Desktop for web, email, decks and social, Print for print. Use the library text styles (Display, Heading 1–4, Small, Tiny, UPPERCASE in Bold or Regular), never raw sizes or weights. Full table in the `collateral-standards` skill.
+- Type scale and hierarchy follow the Design Library Typography page (`2qInscNwKFev5GvfLGyI0d`, node `467:384`): Mobile scale for phone and app screens, Desktop for web, email and social, Print for print. Native .pptx decks use the Deck scale (proposed) in `pptx.md`. Use the library text styles (Display, Heading 1–4, Small, Tiny, UPPERCASE in Bold or Regular), never raw sizes or weights. Full table in the `collateral-standards` skill.
 - Color mode: design everything in RGB, print included. Converting to CMYK is the exporter's job; no CMYK values or Pantone swatches go into Figma.
 - Print: use the RGB values of the swatches on the Thrive Print-Safe Colors page, never the web hex. If a library color has no print-safe equivalent, flag it; don't invent one.
 - Client rules (Notion Client Rules) override Thrive defaults. Required language goes in exactly as approved, character for character.
@@ -52,7 +52,7 @@ Design agents for Thrive client collateral. This repo holds the agents' instruct
 Decks can be built as native .pptx files instead of Figma frames. They follow a separate rule set, `pptx.md` in the `collateral-standards` skill, beside the Figma rules above:
 
 - Same as Figma: client rules, required language, accessibility, naming, versions never overwritten, approvals.
-- Different: decks are built by script with `scripts/deck/thrive_deck.py`, checked through PowerPoint itself (`scripts/deck/render.sh`), and kept in `decks/`, not Figma.
+- Different: decks are built by script with `scripts/deck/thrive_deck.py`, checked through PowerPoint itself (`scripts/deck/render.sh`), and kept in `decks/`, not Figma. They use a larger Deck type scale (proposed), the same top band (chrome) on every slide, one hero per slide, live text with a title on every slide, a main deck plus an appendix, and a `decisions.md` log next to the build script.
 - Type: General Sans, the same typeface as Figma, but from the static font files: "General Sans Medium" for the library's Regular (500) and "General Sans Semibold" for its Bold (600). PowerPoint can't draw General Sans Variable at those weights. This is the one exception to the General Sans Variable rule. The font check in `render.sh` fails anything else, including Calibri.
 - Agents never upload a deck to SharePoint, OneDrive, Teams or anywhere else. Sophia does.
 

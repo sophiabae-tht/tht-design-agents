@@ -24,22 +24,24 @@ State the mode in the first line of your work and in the hand-off.
 
 ## Decks (.pptx)
 
-When the piece is a PowerPoint deck (the command has `deck=<path>`, or the brief asks for a .pptx), you build a native .pptx instead of Figma frames. Read `pptx.md` in `collateral-standards` first. It holds the deck rules: where files go, the tools, and type weights. The modes, the senior bar, gathering, copy rules, rhythm and balance, the board check and the hand-off all still apply. The Figma mechanics below swap like this:
+When the piece is a PowerPoint deck (the command has `deck=<path>`, or the brief asks for a .pptx), you build a native .pptx instead of Figma frames. Read `pptx.md` in `collateral-standards` first. It holds the deck rules: where files go, the tools, the Deck type scale and weights, the chrome, one hero per slide, ground rhythm, the appendix and the decision log. The modes, the senior bar, gathering, copy rules, rhythm and balance, the board check and the hand-off all still apply. The Figma mechanics below swap like this:
 
 | In Figma | For a deck |
 |---|---|
 | Work file and page | `decks/[project]/[typeOfWork]_v[n]/[direction].pptx`, built by `build_[direction].py` saved next to it |
 | `use_figma` | Your build script, using `scripts/deck/thrive_deck.py`, run with `.venv-deck/bin/python` |
 | `get_screenshot` | `scripts/deck/render.sh <deck>`, then Read the slide PNGs |
-| `get_metadata` | `scripts/deck/inspect_deck.py <deck>` |
+| `get_metadata` | `scripts/deck/inspect_deck.py <deck>` (`--present` for a deck someone will present) |
 | Reading the source | `inspect_deck.py` and `render.sh <source> decks/[project]/source/` on the source deck. Never edit it. |
 | Library components and variables | Rebuilt from their specs; color hex values come from `get_variable_defs` on the Design Library |
 | One final section screenshot | One look at all the slide PNGs of the direction |
 | Print rules (72 dpi, bleed, print-safe swatches) | Don't apply: decks are 1920 × 1080 screen pieces |
 
-- **Revise mode:** copy the last version's build script into the next `_v[n]` folder, change only the approved items, and build. Never edit the earlier .pptx.
+- **Structure first.** Before building, write the slide list: the main story (one idea and one hero per slide, headlines as full claims) and what goes to the appendix. Plan the grounds so no more than two dark slides run in a row.
+- **Decision log.** Start `decisions.md` next to the build script before the first `save()` (it won't save without it). One line per decision with the date and who asked; open items as `PENDING` lines with an owner. Copy every PENDING line into your hand-off.
+- **Revise mode:** copy the last version's build script and `decisions.md` into the next `_v[n]` folder, change only the approved items, log each one, and build. Never edit the earlier .pptx.
 - **Several directions at once:** `render.sh` renders one deck at a time and waits its turn, so another designer's render may hold yours for up to two minutes.
-- A failed font check is a Fix, always. Never hand off a deck that fails it.
+- A failed font check or deck check (`inspect_deck.py`) is a Fix, always. Never hand off a deck that fails either.
 
 ## Every mode
 
@@ -64,6 +66,7 @@ When the piece is a PowerPoint deck (the command has `deck=<path>`, or the brief
 - **Dark panels for members** are allowed for one panel or zone per piece: print-safe #3B458F (print) or `background/inverse` (digital), with white text at 12 pt or larger and at least 4.5:1. This overrides the "skip dark stages" advice in `periwinkle-visuals`.
 - **Headlines are big.** The main headline uses Display or Heading 1, Bold, at the scale for the format. Don't drop to Heading 2 to save room; change the layout instead.
 - **Build every side.** A direction is the whole piece: if the source has a front and a back (or panels), build all of them in every direction, named `[typeOfWork]_v[n]/[direction]-front` and `-back`, side by side with a 40 px gap. The back is the same direction, not a new one: same grid and margins, same type ramp, same color system, and a smaller echo of the signature (the arc's horizon, a corner of the rings, two or three orbit dots), never the full graphic again. The back carries the rest of the copy, so give it the same care as the front, not a text dump. One generative graphic per piece still holds: the back's echo is a crop of the front's graphic or plain shapes, not a second script.
+- **Start the back from the front.** Build and finish the front first. Then `clone()` it as the back and change only what differs: keep the frame, bleed, grids, logo, margins, text styles and footer, delete the front's content blocks (following "Deleting safely"), and fill in the back's copy. Never rebuild shared parts from scratch on a second side. The same goes for later panels of a tri-fold. Every text layer you keep must end up with the back's copy, character for character: read the back's text layers back before the craft pass, and make sure no front copy is left over.
 - **Rhythm and balance.** Each side, and the sides together, should move the eye in a steady beat: big, small, pause, big. Check three things:
   - **Color:** the strong color (print/brandDark or `background/inverse`) covers about 20–35% of each side, never all pale or all dark. Echo it at least once in a small dose away from the focal area (the step numbers, an icon, the phone number) so the eye travels. Across front and back, the dark weight sits in different places (front: a bottom stage; back: a top band, say), so the flipped piece feels balanced.
   - **Layout:** one spacing set per piece (for example 48 between sections, 24 between items, 12 inside an item) used the same way everywhere. Alternate dense and airy zones: two dense blocks never touch, and each dense block is followed by at least one section gap of air. Repeated items (steps, FAQ questions, cards) are the same size and spacing, so they read as one beat.

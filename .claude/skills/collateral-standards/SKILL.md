@@ -21,7 +21,7 @@ description: Industry standards and the definition of done for Thrive client col
 
 ## Typography (Figma)
 
-For .pptx decks, see the Typography section of `pptx.md`: decks use the static General Sans files (Medium for Regular, Semibold for Bold), because PowerPoint can't draw General Sans Variable at those weights.
+For .pptx decks, see the Typography section of `pptx.md`: decks use the static General Sans files (Medium for Regular, Semibold for Bold), because PowerPoint can't draw General Sans Variable at those weights, and their own Deck scale (proposed), because the Desktop scale is too small for a 1920 × 1080 slide.
 
 Source: Design Library, Typography page (`2qInscNwKFev5GvfLGyI0d`, node `467:384`). Font: **General Sans Variable** only. Always apply the library text styles; this table is for checking them.
 
@@ -36,7 +36,7 @@ Source: Design Library, Typography page (`2qInscNwKFev5GvfLGyI0d`, node `467:384
 | Tiny | 14/20 | 14/20 | 8/12 | 600 | 500 | 0 |
 | UPPERCASE | 11/14 | 11/14 | 6/8 | 600 | – | +0.3 |
 
-**Which scale:** Mobile for phone and app screens, including phone mockups inside collateral. Desktop for web, email, decks and social. Print for anything printed.
+**Which scale:** Mobile for phone and app screens, including phone mockups inside collateral. Desktop for web, email and social, and for slides built in Figma. Print for anything printed. Native .pptx decks use the Deck scale in `pptx.md`.
 
 **Hierarchy:** one Display or Heading 1 per page or panel; headings step down without skipping levels; reading text is Small or Tiny Regular (500); Bold is for headings and short emphasis, never paragraphs. Weights are only 620, 600 and 500. Nothing lighter, nothing heavier.
 

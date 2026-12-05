@@ -75,7 +75,7 @@ For a .pptx deck, sections 2 to 4 are replaced by this. Read `pptx.md` in `colla
 
 1. **Right file.** The newest version in `decks/[project]/` by the naming rule, earlier versions kept.
 2. **Render and check.** Run `scripts/deck/render.sh <deck> exports/[project-name]/[piece]_v[n]/`. It writes PowerPoint's own PDF and the slide PNGs there and runs the font check. A font check fail, or any page that isn't 1920 × 1080, is a Fix. Read every PNG for clipped or overflowing text, missing images and leftover placeholder text.
-3. **Structure.** Run `scripts/deck/inspect_deck.py <deck>`: every shape named, text is live, no empty text boxes or off-slide shapes, images at 2× their placed size or more (check the source files with `sips`).
+3. **Structure.** Run `scripts/deck/inspect_deck.py <deck>` (with `--present` if the deck will be presented). Its deck checks must pass: live text, a title on every slide, notes when presented, ground rhythm. Also check every shape is named, no empty text boxes or off-slide shapes, alt text on content images, and images at 2× their placed size or more (check the source files with `sips`). Any PENDING line left in the deck's `decisions.md` goes in the manifest as open.
 4. **Files.** Copy the .pptx next to the PDF as `[Client]_[Piece]_v[n].pptx` and `[Client]_[Piece]_v[n].pdf`. Delete the PNG folder from `exports/` once you've checked it; the designer's copy in `decks/` stays.
 5. **Fonts don't travel.** The manifest says the PDF is the file for anyone outside the design team, and the .pptx is only for people with the static General Sans files installed. Font embedding: Can't verify.
 6. No CMYK step. If the deck will be printed, flag it as a Fix: it needs a print build.
