@@ -29,8 +29,8 @@ In both modes the run still stops at every stop listed under "Where the run stop
 | # | Step | What runs |
 |---|---|---|
 | 1 | intake | intake agent: brief and missing info |
-| 2 | build | two designer agents at once (mode=redesign, `direction=system` and `direction=stretch`, as in `/build`), then one side-by-side check of both: redesign in two directions (System, and Stretch labeled proposed) from the source, the brief and every reader note in `references/notes/`, in the project's work file (work-file= in the arguments, or the [SB] file) |
-| 3 | compliance | compliance-reviewer on both directions at once, one agent per direction |
+| 2 | build | as in `/build`: one designer writes the concepts with zone sketches (mode=redesign `step=concepts`), Sophia picks, then one designer per picked concept builds at the same time (`step=build`), then one side-by-side check: redesign from the source, the brief and every reader note in `references/notes/`, in the project's work file (work-file= in the arguments, or the [SB] file) |
+| 3 | compliance | compliance-reviewer on every built direction at once, one agent per direction |
 | 4 | feedback | feedback agent: one change list from Figma, Linear and Slack |
 | 5 | revise | designer (mode=revise, Agent tool effort set to medium) applies only the items Sophia approved, as the next version, then compliance-reviewer |
 | 6 | adapter | adapter: sibling formats, then compliance-reviewer on every format at once, one agent per format |
@@ -52,12 +52,13 @@ Arguments in plain words: `from <step>` starts there (default: the first step), 
 Stop only where Sophia has something to decide. When a step leaves nothing for her, say so in one line and go straight on. When you do stop, show what she needs and wait for her answer in this session before going on.
 
 1. **After intake.** Stop only if something that matters is missing or unclear: client, audience, required language, due date, or which frame to work on. Ask for it; don't build on guesses. If nothing is missing, print the brief in a few lines (job, audience, client rules that apply) and go on to the next step.
-2. **After review.** Always stop after a build: Sophia picks the direction. Show both directions' concepts with frame names and your recommendation of one (the designers each built one direction and can't compare them), and both compliance reports. If compliance failed or flagged something, recommend fixing it as a revision (a new version, never an overwrite). Ask which direction to take forward and whether to go on. Later steps (feedback, revise, adapter, exporter) work on the chosen direction only. When the run starts after build (`from feedback` or later), ask which direction if it isn't clear from the links.
-3. **Feedback.** Feedback needs reviewers to have seen the new version. If there's no feedback on it yet, end the run here: say the project is waiting on reviewers and give the command to resume, e.g. `/pipeline DES-123 from feedback`. If there is feedback, show the change list and wait for Sophia to mark each item apply, skip or ask.
-4. **Revise.** Apply only the items she marked apply. If none, say so and skip to the adapter step.
-5. **Adapt.** Use the formats in the arguments. With none, show the adapter's recommendation and ask which, if any, to build. Skip if she wants none.
-6. **Preflight.** On No-go, end the run with the fix list and the resume command (usually `from revise`). On Go, ask Sophia to send, print or publish it herself. Nothing is sent by the run.
-7. **Close.** Run only after Sophia confirms the piece went out. Otherwise end the run with `from librarian` as the resume command.
+2. **Inside build, after the concepts.** Always stop, in either run mode: show the sketch row and the concepts with the recommendation, and ask which to build (one or more) and any changes. Build only what she picks.
+3. **After review.** Always stop after a build: Sophia picks the direction. Show the built directions with frame names, your recommendation of one if more than one was built (each designer built one direction and can't compare them), and the compliance reports. If compliance failed or flagged something, recommend fixing it as a revision (a new version, never an overwrite). Ask which direction to take forward and whether to go on. Later steps (feedback, revise, adapter, exporter) work on the chosen direction only. When the run starts after build (`from feedback` or later), ask which direction if it isn't clear from the links.
+4. **Feedback.** Feedback needs reviewers to have seen the new version. If there's no feedback on it yet, end the run here: say the project is waiting on reviewers and give the command to resume, e.g. `/pipeline DES-123 from feedback`. If there is feedback, show the change list and wait for Sophia to mark each item apply, skip or ask.
+5. **Revise.** Apply only the items she marked apply. If none, say so and skip to the adapter step.
+6. **Adapt.** Use the formats in the arguments. With none, show the adapter's recommendation and ask which, if any, to build. Skip if she wants none.
+7. **Preflight.** On No-go, end the run with the fix list and the resume command (usually `from revise`). On Go, ask Sophia to send, print or publish it herself. Nothing is sent by the run.
+8. **Close.** Run only after Sophia confirms the piece went out. Otherwise end the run with `from librarian` as the resume command.
 
 ## End of the run
 

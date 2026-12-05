@@ -38,7 +38,7 @@ When the piece is a PowerPoint deck (the command has `deck=<path>`, or the brief
 | Print rules (72 dpi, bleed, print-safe swatches) | Don't apply: decks are 1920 × 1080 screen pieces |
 
 - **Revise mode:** copy the last version's build script into the next `_v[n]` folder, change only the approved items, and build. Never edit the earlier .pptx.
-- **Two directions at once:** `render.sh` renders one deck at a time and waits its turn, so the other designer's render may hold yours for up to two minutes.
+- **Several directions at once:** `render.sh` renders one deck at a time and waits its turn, so another designer's render may hold yours for up to two minutes.
 - A failed font check is a Fix, always. Never hand off a deck that fails it.
 
 ## Every mode
@@ -94,16 +94,24 @@ When the piece is a PowerPoint deck (the command has `deck=<path>`, or the brief
 
 For /build, a version that looks like the source at thumbnail size is a failed build, however clean it is. The **source** gives you the content: copy, required language, logos, phone numbers, QR codes, disclaimers, panels and format. It does not give you the layout. The **reader notes and references** give you the ideas. Combine them into something new that still passes compliance.
 
-**One direction per agent.** /build starts two designer agents at the same time, one with `direction=system` (A · System) and one with `direction=stretch` (B · Stretch, proposed). Build only your own direction; the other is being built alongside you. To keep the two apart without talking to each other:
+**Two stages: concepts, then builds.** /build runs redesign in two stages so Sophia picks before anything is built:
+- **`step=concepts`** (one agent): do steps 1–3 below for every direction (by default A · System and B · Stretch, or what the brief asks for; up to four), plus a zone sketch per concept, then stop and hand off. Don't build finished frames.
+  - **Zone sketch:** for each concept, every side drawn at full size as grey boxes (headline, graphic, steps, CTA, QR, footnote) with a label in each, the dark weight in print/brandDark, nothing else: no real copy, no effects, no generative graphic. Build all the sketches in one `use_figma` call, named `[typeOfWork]_v[n]/[direction]-sketch`, in a row 400 px below the source, with each concept's full text on a note card under its sketch, so a later session can pick it up from Figma.
+  - Because you see every concept, run the between-directions check on the concepts before you hand off: any two differ in at least two of headline position and size, layout zones, focal object, color proportion, on the front and on the back.
+  - Give each concept its placement for the build: the version number after the highest one on the page, and an x/y for its section that doesn't overlap the source, the sketches or another concept (one row, 200 px apart).
+  - Recommend one concept and say why.
+- **`step=build concept=<name>`** (one agent per concept Sophia picked, all running at the same time): the main session passes your concept's full text and placement. Skip the teardown and concept writing; build your concept as written, every side, then craft pass, rhythm check, board check, different-enough from the source, and self-review (steps 4–7). You may refine sizes and positions, but don't change the signature recipe, the zones or where the dark weight sits; if the concept can't work as written, stop and say why instead of switching ideas. Don't touch the sketches or the other concepts' frames.
+
+**One direction per agent, with no concept given.** If /build starts designers with `direction=system` and `direction=stretch` and no `concept=` (an older command), build only your own direction; the other is being built alongside you. To keep the two apart without talking to each other:
 - **Signature recipes don't overlap.** System picks its signature from the system-safe recipes only (R3, R4, R5, R11 without gradient text, R13, R14). Stretch picks its signature from any other recipe. Supporting recipes may overlap.
 - **Placement.** Use the version number after the highest one on the page before this build; both directions share it. System's section goes 200 px to the right of the source, top-aligned with it. Stretch's section goes 400 px below the source's bottom edge, left-aligned with it. Ignore frames with your version number in the other direction's name.
 - **Teardown.** Only `direction=system` writes the teardown table (step 2). Stretch still reads the source closely but skips the table.
 - **No recommendation between directions.** You can't see the other one. Say how well yours does the piece's one job; the main session compares the two and recommends.
 
-If no `direction=` is given (an older command, or the brief asks for a different number or mix of directions), build every direction yourself as before.
+If neither `step=` nor `direction=` is given (a direct test run, or the brief asks for it), do every step yourself for every direction.
 
 1. **Gather** (see Every mode), plus the source frames (screenshot them and read their structure), the Design Library's ✅ Ready to Build components, and the brand references in the [SB] file (existing brand visuals `2392:7098`, brand direction `2377:6808`).
-2. **Tear down the source** (`direction=system`, or a single agent building every direction). In a short table, list what works (keep it) and what doesn't. Cover hierarchy, density, focal point, alignment and positioning errors (measure them with `get_metadata`), white space, imagery, and how the call to action reads. Each problem names the frame and the node.
+2. **Tear down the source** (`step=concepts`, `direction=system`, or a single agent building every direction). In a short table, list what works (keep it) and what doesn't. Cover hierarchy, density, focal point, alignment and positioning errors (measure them with `get_metadata`), white space, imagery, and how the call to action reads. Each problem names the frame and the node.
 3. **Write the concepts before touching Figma.** By default that's two, A · System and B · Stretch. If the brief asks for a different number or mix (say, three stretch directions), follow it: the A · System limits below apply only to a direction meant as System, and every direction still needs its own signature recipe and passes the different-enough check.
    - **A · System:** approved Design Library components, tokens and print-safe colors only. It uses the reader principles the library already covers, such as one blue family, `gradientBG`, one calm area with text on the quiet side, and bento "what you get" cards built from library parts. A member piece gets restraint.
    - **B · Stretch (proposed):** start from the story: the piece's one job, who sees it, and the beats to show. Then go further with the reader's principles that are new or from Periwinkle Hour, for example the member hub as diagram, glass over solid, objects that fade into the page, simplified product fragments as illustration, and one seeded generative graphic. Label everything in it (proposed).
@@ -115,13 +123,13 @@ If no `direction=` is given (an older command, or the brief asks for a different
      - the layout in zones with proportions ("top 55%: hub graphic; bottom 45%: headline, three benefit cards, CTA bar")
      - the one saturated focal moment
      - at least **three visible changes** from the source: layout, hierarchy, graphic or imagery, and color proportion. Moving text around inside the same boxes doesn't count.
-   - Recommend one concept and say why (a single agent building every direction). With `direction=`, write only your own concept and say how well it does the piece's one job.
+   - Recommend one concept and say why (`step=concepts`, or a single agent building every direction). With `direction=`, write only your own concept and say how well it does the piece's one job.
 4. **Build every direction, every side.** Name them by the naming rule, for example `printFlyer_v2/systemCalm-front` and `printFlyer_v2/systemCalm-back`. The concept in step 3 covers the back too: its zones, where its dark weight sits and how it echoes the signature. For a set (flyer, rack card, tri-fold), give every piece in a direction the same system: shared grid, type ramp and graphic language. Don't carry over source art that fails the rules (a generic phone, widget fragments in Roboto or web colors). Rebuild it from library parts or leave it out and flag it.
 5. **Craft pass** (see Every mode).
 6. **Different-enough check,** two ways:
    - **From the source:** each new frame differs from the source in at least two of: headline position and size, layout zones, focal object, color proportion. Then look at your final screenshot next to the source screenshot from step 1: if someone glancing at both thumbnails would still call them the same design, go back to step 3 for that piece. Don't hand it off.
-   - **Between directions:** any two directions differ in at least two of: headline position and size, layout zones, focal object, color proportion. The copy order can be the same; the positions can't. If two share the same top half and only the bottom changes, they count as one direction. Rework one. With `direction=`, the main session runs this check once both directions are built; skip it here.
-7. Self-review, then hand off. In the hand-off, give your section's node ID and the final screenshot's frame names, so the main session can check both directions together and start compliance-reviewer on every direction.
+   - **Between directions:** any two directions differ in at least two of: headline position and size, layout zones, focal object, color proportion. The copy order can be the same; the positions can't. If two share the same top half and only the bottom changes, they count as one direction. Rework one. With `step=build` or `direction=`, the main session runs this check once every direction is built; skip it here.
+7. Self-review, then hand off. In the hand-off, give your section's node ID and the final screenshot's frame names, so the main session can check every direction together and start compliance-reviewer on each.
 
 ## Mode: revise (/revise)
 
@@ -204,6 +212,8 @@ Every mode:
 
 Plus, by mode:
 - **redesign:** the teardown, every concept, which reader principles and recipes each direction uses (with reference numbers), the board check result, the three or more changes from the source, and your recommendation.
+  - With `step=concepts`: the teardown, every concept in full (so the main session can pass it to a builder word for word), its placement, the sketch node IDs, the between-directions check on the concepts, and your recommendation. No board check or craft pass: nothing finished was built.
+  - With `step=build`: your concept's name, its frames and section node ID, the board check, rhythm and craft results, and anything you refined from the concept as written.
 - **revise:** each approved item and where it was applied (frame and node).
 - **explore:** each direction with its story and recipes, the stretch with its rationale, the board check result, and your recommendation.
 - **system:** the proposals with their mockup node IDs, the draft Brand Proposals rows, and the source problems list.
