@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Archive, ArrowClockwise, FastForward, Footprints, ArrowCounterClockwise, Check, Play, TerminalWindow, Trash, FigmaLogo, PencilSimple, Plus, Queue as QueueIcon, Ticket, X } from "@phosphor-icons/react";
-import { DEFAULT_RUN_MODE, FULL_COMMAND, OPEN_COMMAND, PIPELINE, PIPELINE_COMMAND, PIPELINE_RUNS, type ProjectLink, type RunMode, type Session, type TicketSummary } from "@/lib/types";
+import { Archive, ArrowClockwise, CheckCircle, FastForward, Footprints, ArrowCounterClockwise, Check, Play, TerminalWindow, Trash, FigmaLogo, PencilSimple, Plus, Queue as QueueIcon, Ticket, X } from "@phosphor-icons/react";
+import { DEFAULT_RUN_MODE, FULL_COMMAND, cleanFormats, OPEN_COMMAND, PIPELINE, PIPELINE_COMMAND, PIPELINE_RUNS, type ProjectLink, type RunMode, type Session, type TicketSummary } from "@/lib/types";
 import { QueueList } from "./Queue";
 import SessionCard from "./SessionCard";
 import {
@@ -135,24 +135,66 @@ function ProjectCard({
   );
 }
 
+/**
+ * What the adapter makes for this project, e.g. "postcard social". Saved to the project when you press Enter or leave
+ * the field, and used by every run that includes Adapt: its own Queue button, Run pipeline and Run all steps. The key
+ * remounts it whenever the saved value changes, here or in another window, so the field always starts from what's saved.
+ */
+function FormatsField({ saved, onSave }: { saved: string; onSave: (formats: string) => Promise<boolean> }) {
+  const [draft, setDraft] = useState(saved);
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const dirty = cleanFormats(draft) !== saved;
+  const save = async () => {
+    if (!dirty) return;
+    setState("saving");
+    const ok = await onSave(cleanFormats(draft));
+    setState(ok ? "saved" : "error");
+    if (ok) setDraft(cleanFormats(draft));
+  };
+  const status =
+    state === "saving" ? "Saving…" : state === "error" ? "Didn't save. Try again." : dirty ? "Press Enter to save" : state === "saved" ? "Saved" : saved ? "Saved to this project" : "";
+  return (
+    <div className="formatsField">
+      <label className="formatsHead" htmlFor="adaptFormats">
+        <span className="t-tiny c-weak">Formats to make</span>
+        {status ? (
+          <span className={`formatsStatus t-tiny ${state === "error" ? "error" : dirty || state === "saving" ? "pending" : "saved"}`}>
+            {!dirty && state !== "error" && state !== "saving" ? <CheckCircle size={12} weight="fill" /> : null}
+            {status}
+          </span>
+        ) : null}
+      </label>
+      <input
+        id="adaptFormats"
+        className="sm"
+        type="text"
+        placeholder="postcard, social post"
+        value={draft}
+        onChange={(e) => (setDraft(e.target.value), setState("idle"))}
+        onBlur={save}
+        onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
+      />
+      <p className="t-tiny c-weaker">Used whenever Adapt runs, on its own or in the pipeline. Leave it empty and the adapter recommends formats.</p>
+    </div>
+  );
+}
+
 function PipelinePane({
   project,
   detail,
   now,
-  adaptArgs,
-  setAdaptArgs,
   onQueue,
   onSetSteps,
   onSetRunMode,
+  onSetFormats,
 }: {
   project?: TicketSummary;
   detail?: Detail;
   now: number;
-  adaptArgs: string;
-  setAdaptArgs: (v: string) => void;
   onQueue: (command: string, args?: string) => void;
   onSetSteps: (steps: string[]) => void;
   onSetRunMode: (mode: RunMode) => void;
+  onSetFormats: (formats: string) => Promise<boolean>;
 }) {
   const runMode: RunMode = project?.runMode ?? DEFAULT_RUN_MODE;
   const sessions = detail?.sessions ?? [];
@@ -165,7 +207,8 @@ function PipelinePane({
   const toggle = (command: string, on: boolean) =>
     onSetSteps(on ? PIPELINE.map((p) => p.command as string).filter((c) => c === command || chosen.includes(c)) : chosen.filter((c) => c !== command));
   const doneCount = steps.filter((x) => x.st === "done" && chosen.includes(x.p.command)).length;
-  const formats = adaptArgs.trim().toLowerCase().replace(/[^a-z ,-]/g, "");
+  // The adapter's formats are saved on the project; every run that includes Adapt takes them from there.
+  const formats = project?.formats ?? "";
   // Each run starts at its first step that hasn't run yet.
   const argsFrom = (next: (typeof steps)[number] | undefined, first: string) =>
     [next && next.p.command !== first ? `from ${next.p.command}` : "", formats].filter(Boolean).join(" ") || undefined;
@@ -262,13 +305,11 @@ function PipelinePane({
                     {meta ? <span className="t-tiny c-weaker">{meta}</span> : null}
                   </span>
                   {st === "waiting" && latest?.waitingReason ? <span className="t-tiny callout">{noDots(latest.waitingReason)}</span> : null}
-                  {p.command === "adapter" && st !== "queued" ? (
-                    <input className="sm" type="text" placeholder="Formats: postcard social" aria-label="Formats for /adapter" value={adaptArgs} onChange={(e) => setAdaptArgs(e.target.value)} />
-                  ) : null}
+                  {p.command === "adapter" && st !== "queued" ? <FormatsField key={`${project?.id}:${formats}`} saved={formats} onSave={onSetFormats} /> : null}
                 </div>
                 <div className="stepSide">
                   {st === "none" || st === "done" ? (
-                    <button className={`btn xs ${st === "done" ? "ghost" : ""}`} disabled={!canQueue} onClick={() => onQueue(p.command)}>
+                    <button className={`btn xs ${st === "done" ? "ghost" : ""}`} disabled={!canQueue} onClick={() => onQueue(p.command, p.command === "adapter" ? formats || undefined : undefined)}>
                       {st === "done" ? <ArrowClockwise size={12} weight="bold" /> : <QueueIcon size={12} weight="bold" />}
                       {st === "done" ? "Run again" : "Queue"}
                     </button>
@@ -363,8 +404,7 @@ export function ProjectView({
   project,
   detail,
   now,
-  adaptArgs,
-  setAdaptArgs,
+  onSetFormats,
   onQueue,
   onRename,
   onArchive,
@@ -380,8 +420,7 @@ export function ProjectView({
   project?: TicketSummary;
   detail?: Detail;
   now: number;
-  adaptArgs: string;
-  setAdaptArgs: (v: string) => void;
+  onSetFormats: (pid: string, formats: string) => Promise<boolean>;
   onQueue: (command: string, args?: string) => void;
   openIn: string;
   onOpenSession: (pid: string) => void;
@@ -445,7 +484,7 @@ export function ProjectView({
         onAddLinks={onAddLinks}
         onRemoveLink={onRemoveLink}
       />
-        <PipelinePane project={project} detail={detail} now={now} adaptArgs={adaptArgs} setAdaptArgs={setAdaptArgs} onQueue={onQueue} onSetSteps={(steps) => onSetSteps(project.id, steps)} onSetRunMode={(mode) => onSetRunMode(project.id, mode)} />
+        <PipelinePane project={project} detail={detail} now={now} onSetFormats={(f) => onSetFormats(project.id, f)} onQueue={onQueue} onSetSteps={(steps) => onSetSteps(project.id, steps)} onSetRunMode={(mode) => onSetRunMode(project.id, mode)} />
       </div>
       <div className="panes projectBottom">
           <RunsPane detail={detail} now={now} />

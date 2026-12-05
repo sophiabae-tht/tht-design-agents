@@ -1,4 +1,5 @@
 import { redis } from "./redis";
+import { cleanFormats } from "./types";
 import {
   ACTIVE_STATUSES,
   ARGS_RE,
@@ -144,6 +145,8 @@ interface ProjectRecord {
   steps: string[];
   /** Accept edits (default) or Auto. Older records without it read as Accept edits. */
   runMode: RunMode;
+  /** Formats the adapter makes, as plain words ("postcard social"). Empty = the adapter recommends them. */
+  formats: string;
   createdAt: number;
 }
 
@@ -161,6 +164,7 @@ function parseProject(raw: Record<string, unknown> | null): ProjectRecord | null
     workFile: raw.workFile ? String(raw.workFile) : "",
     steps: (typeof raw.steps === "string" && raw.steps ? (JSON.parse(raw.steps) as string[]) : Array.isArray(raw.steps) ? (raw.steps as string[]).map(String) : []).map(canonicalCommand),
     runMode: raw.runMode === "auto" ? "auto" : DEFAULT_RUN_MODE,
+    formats: raw.formats ? String(raw.formats) : "",
     createdAt: num(raw.createdAt),
   };
 }
@@ -171,7 +175,7 @@ async function getProject(pid: string): Promise<ProjectRecord | null> {
 
 async function saveProject(pr: ProjectRecord, newLinks: string[], dropLinks: string[] = []) {
   const p = redis().pipeline();
-  p.hset(K.project(pr.id), { id: pr.id, name: pr.name, links: JSON.stringify(pr.links), workFile: pr.workFile, steps: JSON.stringify(pr.steps), runMode: pr.runMode, createdAt: pr.createdAt });
+  p.hset(K.project(pr.id), { id: pr.id, name: pr.name, links: JSON.stringify(pr.links), workFile: pr.workFile, steps: JSON.stringify(pr.steps), runMode: pr.runMode, formats: pr.formats, createdAt: pr.createdAt });
   if (newLinks.length) p.hset(K.linkIndex, Object.fromEntries(newLinks.map((l) => [l, pr.id])));
   if (dropLinks.length) p.hdel(K.linkIndex, ...dropLinks);
   p.zadd(K.tickets, { score: Date.now(), member: pr.id });
@@ -208,7 +212,7 @@ async function resolveProject(e: IncomingEvent, current?: string): Promise<strin
     }
     return target;
   }
-  const pr: ProjectRecord = { id: newProjectId(), name: defaultProjectName(unowned), links: unowned, workFile: "", steps: [], runMode: DEFAULT_RUN_MODE, createdAt: Date.now() };
+  const pr: ProjectRecord = { id: newProjectId(), name: defaultProjectName(unowned), links: unowned, workFile: "", steps: [], runMode: DEFAULT_RUN_MODE, formats: "", createdAt: Date.now() };
   await saveProject(pr, unowned);
   return pr.id;
 }
@@ -576,6 +580,7 @@ export async function getState(selected?: string) {
       t.workFile = describeWorkFile(rec.workFile);
       t.steps = resolveSteps(rec.steps);
       t.runMode = rec.runMode;
+      t.formats = rec.formats;
     });
   }
 
@@ -652,7 +657,7 @@ export async function createProject(name: string | undefined, linksText: string,
   if (!links.length && !cleanName(name)) throw new Error("Give the project a name or at least one link");
   const workFile = workFileText?.trim() ? parseWorkFile(workFileText) : "";
   await assertUnowned(links);
-  const pr: ProjectRecord = { id: newProjectId(), name: cleanName(name) || defaultProjectName(links), links, workFile, steps: [], runMode: DEFAULT_RUN_MODE, createdAt: Date.now() };
+  const pr: ProjectRecord = { id: newProjectId(), name: cleanName(name) || defaultProjectName(links), links, workFile, steps: [], runMode: DEFAULT_RUN_MODE, formats: "", createdAt: Date.now() };
   await saveProject(pr, links);
   return pr.id;
 }
@@ -712,6 +717,12 @@ export async function setRunMode(pid: string, mode: unknown) {
   if (!pr) throw new Error("Project not found");
   if (mode !== "auto" && mode !== "acceptEdits") throw new Error("Mode must be auto or acceptEdits");
   await saveProject({ ...pr, runMode: mode }, []);
+}
+
+export async function setFormats(pid: string, formats: unknown) {
+  const pr = await getProject(pid);
+  if (!pr) throw new Error("Project not found");
+  await saveProject({ ...pr, formats: cleanFormats(formats) }, []);
 }
 
 /** Archive (archived=true) or restore a project. Archiving keeps everything and cancels its queued steps. */

@@ -126,7 +126,7 @@ export default function Sidebar({
       <div className="sideBrand">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/thrive-symbol.svg" alt="Thrive Mobile" width={32} height={32} />
-        <span className="brandWord t-tiny c-strong">Design agents</span>
+        <span className="brandWord t-small c-strong">Design agents</span>
       </div>
 
       <nav className="navGroup" aria-label="Views">

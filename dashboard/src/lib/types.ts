@@ -123,6 +123,8 @@ export interface TicketSummary {
   archivedAt?: number;
   /** Accept edits (step by step, the default) or Auto. */
   runMode?: RunMode;
+  /** Formats the adapter makes, as plain words. Empty = the adapter recommends them. */
+  formats?: string;
 }
 
 export interface ActivityEvent {
@@ -238,3 +240,17 @@ export type { ProjectLink };
 export const ARGS_RE = /^[a-z][a-z ,-]{0,60}$/; // e.g. "postcard social" for /adapter
 export const ACTIVE_STATUSES: SessionStatus[] = ["starting", "running", "waiting"];
 export const STALE_MS = 30 * 60 * 1000;
+
+/**
+ * The formats the adapter makes for a project, kept as plain lowercase words so they pass straight into /adapter and
+ * /pipeline. "from" and "to" are dropped: /pipeline reads them as step bounds.
+ */
+export const cleanFormats = (v: unknown) =>
+  String(v ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9 ,-]/g, " ")
+    .split(/[\s,]+/)
+    .filter((w) => w && w !== "from" && w !== "to")
+    .slice(0, 12)
+    .join(" ")
+    .slice(0, 120);

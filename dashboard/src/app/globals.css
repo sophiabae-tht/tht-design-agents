@@ -80,7 +80,7 @@ body {
     #eef1fa;
   -webkit-font-smoothing: antialiased;
 }
-h1, h2, h3, p { margin: 0; font-weight: var(--w); }
+h1, h2, h3, h4, h5, h6, p { margin: 0; font-weight: var(--w); }
 button, input, textarea, select, code, b, strong { font: inherit; font-weight: var(--w); }
 a { color: var(--text-brand); }
 ul, ol { margin: 0; padding: 0; list-style: none; }
@@ -138,7 +138,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 }
 .sideBrand { display: flex; align-items: center; gap: 10px; padding: 0 10px; }
 .sideBrand img { display: block; width: 32px; height: 32px; flex: none; }
-.brandWord { text-transform: uppercase; letter-spacing: 0.6px; }
+.brandWord { text-transform: uppercase; letter-spacing: 0.8px; }
 .navGroup { display: flex; flex-direction: column; gap: 2px; }
 .navItem {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -267,6 +267,13 @@ input::placeholder, textarea::placeholder { color: #6c7098; }
 .segmented button { display: inline-flex; align-items: center; gap: 6px; }
 .openInBar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .recommend { padding: 1px 6px; border-radius: 99px; background: var(--brand-weaker); color: var(--text-brand); }
+/* Adapt formats: label and save state on one line, the field, then what it's for. */
+.formatsField { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.formatsHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.formatsStatus { display: inline-flex; align-items: center; gap: 4px; }
+.formatsStatus.saved { color: #2f7d4f; }
+.formatsStatus.pending { color: var(--text-brand); }
+.formatsStatus.error { color: #b42318; }
 .runModeBar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 10px; border-radius: var(--r-sm); background: var(--bg-app); }
 .runModeBar p { flex: 1 1 220px; margin: 0; }
 .keepOpen { display: flex; align-items: flex-start; gap: 6px; margin: 0; color: var(--text-weaker); }

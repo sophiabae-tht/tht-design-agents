@@ -16,7 +16,6 @@ import Sidebar from "./Sidebar";
 export default function Dashboard({ initialTicket }: { initialTicket?: string }) {
   const [state, setState] = useState<DashboardState | null>(null);
   const [selected, setSelected] = useState<string | undefined>(initialTicket);
-  const [adaptArgs, setAdaptArgs] = useState("");
   /** note: a system note from the queue runner. It stays up longer and has a close button. */
   const [toast, setToast] = useState<{ text: string; err?: boolean; note?: boolean } | null>(null);
   const seenNotices = useRef<Set<string> | null>(null);
@@ -98,7 +97,7 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
   // ---------- actions ----------
   const queue = async (command: string, extra?: string) => {
     if (!detailId) return;
-    const args = command === "adapter" ? adaptArgs.trim() || undefined : extra;
+    const args = extra;
     if (await send("POST", "/api/queue", { ticket: detailId, command, args }))
       setToast({ text: `Queued /${command}${args ? ` ${args}` : ""} for ${nameOf(detailId)}. Keep ${openInLabel} open while it runs.` });
   };
@@ -171,6 +170,8 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
     if (await send("PATCH", `/api/projects/${pid}`, { runMode }))
       setToast({ text: runMode === "auto" ? `${nameOf(pid)} runs on Auto from its next run` : `${nameOf(pid)} runs step by step from its next run` });
   };
+  // Formats save quietly: the field itself shows Saving, Saved or Didn't save.
+  const setFormats = async (pid: string, formats: string) => !!(await send("PATCH", `/api/projects/${pid}`, { formats }));
   const setSteps = async (pid: string, steps: string[]) => {
     if (await send("PATCH", `/api/projects/${pid}`, { steps })) setToast({ text: `/pipeline runs ${steps.length} step${steps.length === 1 ? "" : "s"} for this project` });
   };
@@ -210,8 +211,7 @@ export default function Dashboard({ initialTicket }: { initialTicket?: string })
         project={project}
         detail={detail}
         now={state.now}
-        adaptArgs={adaptArgs}
-        setAdaptArgs={setAdaptArgs}
+        onSetFormats={setFormats}
         onQueue={queue}
         onRename={rename}
         onArchive={archive}
