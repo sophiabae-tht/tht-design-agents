@@ -51,7 +51,7 @@ Run `scripts/deck/setup.sh` once on a new Mac. It builds `.venv-deck/`.
 - No other font or weight: not General Sans Variable, not General Sans Regular (400), not Light, not Bold (700). The font check fails all of them, and Calibri.
 - Charts, tables and anything else with text use the same two faces. The font check catches misses.
 
-**Sizes: the Deck scale (proposed).** The library's Desktop scale is web-sized: 16 px body text on a 1920 slide is too small to read in a room, and it pushes slides into dense card grids. Decks use this scale instead. It's labeled (proposed) until the Design Library adds a deck scale; until then, label it (proposed) in hand-offs.
+**Sizes: the Deck scale (proposed).** The library's Desktop scale is web-sized: 16 px body text on a 1920 slide is too small to read in a room, and it pushes slides into dense card grids. Decks use this scale instead. It's labeled (proposed) until the Design Library adds a deck scale; until then, label it (proposed) in hand-offs. The draft Brand Proposals row is in `references/notes/261205-deck-translation.md`.
 
 | Style (`text()` name) | px (size/line) | pt (size/line) | Letter spacing | Weight | Use |
 |---|---|---|---|---|---|

@@ -65,9 +65,9 @@ Open items it flagged that still apply to the final:
 
 These are content risks in the final, not design ones. They need an owner, not a redesign.
 
-## What our rules should take from this (proposals, not yet applied)
+## What our rules should take from this
 
-These change `pptx.md`, so they need Sophia's yes.
+Sophia approved all seven on 2026-12-06. They're applied in `pptx.md`, `scripts/deck/thrive_deck.py` and `scripts/deck/inspect_deck.py`. The deck-specific ones (1, 3) stay labeled (proposed) until the Design Library adopts them.
 
 1. **Add a Deck type scale (proposed).** The library Desktop scale is too small for a 1920 × 1080 slide. Something close to the external agent's scale, kept to General Sans Medium and Semibold: Display 128/132, H1 76/84, H2 48/56, H3 32/40, Body L 30/42, Body 24/34, Body S 20/28, Footnote 15/22, Eyebrow/Nav 13–16 caps, and stats at 168 / 104 / 64. This would go to the Design Library as a brand proposal, because the library has no deck scale today.
 2. **Keep "live text only" and make it a hard fail.** The final shows exactly why: an image-only deck can't be edited, searched or read aloud. Add an inspect check that fails a slide that is just one picture, and a check for empty slide titles and empty notes when the deck is for presenting.
@@ -76,6 +76,28 @@ These change `pptx.md`, so they need Sophia's yes.
 5. **Ground rhythm.** No more than two navy slides in a row. Navy is for big moments.
 6. **Appendix pattern.** The main deck tells the story. Tables and the full demo detail go to an appendix numbered A1…, with a link from the main slide.
 7. **Per-slide decision log.** Keep a `decisions.md` next to `build_[direction].py`: one dated line per change, who asked for it, and what is still pending. Mirror the pending items into the hand-off.
+
+## Brand proposal: Deck type scale (draft row, not yet in Notion)
+
+PENDING (owner: Sophia): add this as a Brand Proposals row once the Notion Client Collateral hub is restored. On 2026-12-06 Notion reported the hub and all four of its databases as archived, so the row lives here until then. Copy the fields as they are.
+
+| Field | Value |
+|---|---|
+| Proposal | Deck type scale for 1920 × 1080 presentations |
+| Area | type |
+| Outcome | consistency, production time |
+| Status | Draft |
+| Reviewer | Sophia |
+| Mockup link | (none yet; the test deck from scripts/deck was a scratch build) |
+| Mission or vision link | (leave empty unless Sophia names one) |
+
+**Notes:**
+
+- **Why:** the Design Library has Mobile, Desktop and Print scales, but no deck scale. On a 1920 × 1080 slide, the Desktop scale's 16 px body is too small to read in a room. It also pushed the UHC V2 pre-read into dense grids of cards. The final 12-05 redesign roughly doubled every size.
+- **Spec:** the Deck scale table in `.claude/skills/collateral-standards/pptx.md`. It has 14 styles, from Display 128/132 down to Nav 14/20, with three stat sizes (168, 104, 64). It uses General Sans only, in two weights: Regular (500, the static "General Sans Medium") and Bold (600, the static "General Sans Semibold"). Reading text is never smaller than Body (24).
+- **Evidence:** this note, which covers the V2 → Figma → final comparison, and the external agent's own 1920 scale in Figma `RrAr2o9eUzZcg5gOfi7XQD`.
+- **Status:** native .pptx decks use it now, through `thrive_deck.py` `text()`, labeled (proposed). Nothing in Figma uses it.
+- **Decision needed:** adopt it as a fourth scale on the Typography page (`467:384`), or keep it deck-only in `pptx.md`.
 
 ## Can't verify
 
